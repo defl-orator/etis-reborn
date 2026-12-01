@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <!-- SEO -->
-    <title>ЕТИС REBORN — Современный интерфейс для студентов ПГНИУ</title>
+    <title>ЕТИС REBORN — Обновленный функционал ЕТИС ПГНИУ</title>
     <meta name="description"
-        content="ЕТИС REBORN — бесплатное расширение для браузера, которое полностью обновляет личный кабинет ЕТИС ПГНИУ. Добавляет мобильную версию, тёмную тему, удобное расписание и оценки.">
+        content="ЕТИС REBORN — бесплатное расширение для ЕТИС ПГНИУ: современный интерфейс, мобильная версия, тёмная тема, удобное расписание, оценки и аналитика.">
     <meta name="keywords"
         content="ЕТИС, ПГНИУ, Пермский университет, расписание ПГНИУ, расширение ЕТИС, ЕТИС REBORN, темная тема ЕТИС, оценки ПГНИУ">
     <meta name="robots" content="index, follow">
@@ -21,7 +21,7 @@
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="ЕТИС REBORN">
-    <meta property="og:title" content="ЕТИС REBORN — Современный интерфейс для студентов ПГНИУ">
+    <meta property="og:title" content="ЕТИС REBORN — Обновленный функционал ЕТИС ПГНИУ">
     <meta property="og:description"
         content="Полностью обновленный личный кабинет ЕТИС ПГНИУ: современный дизайн, тёмная тема, адаптация для смартфонов.">
     <meta property="og:url" content="https://etisreborn.ru/">
@@ -29,7 +29,7 @@
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="ЕТИС REBORN — Современный интерфейс для студентов ПГНИУ">
+    <meta name="twitter:title" content="ЕТИС REBORN — Обновленный функционал ЕТИС ПГНИУ">
     <meta name="twitter:description"
         content="Полностью обновленный личный кабинет ЕТИС ПГНИУ: современный дизайн, тёмная тема, адаптация для смартфонов.">
     <meta name="twitter:image" content="https://etisreborn.ru/img/og-image.jpg">
@@ -44,9 +44,10 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "ЕТИС REBORN",
-    "operatingSystem": "Windows, macOS, Android, iOS",
+    "softwareVersion": "3.03",
+    "operatingSystem": "Windows, macOS, Linux, Android, iOS",
     "applicationCategory": "BrowserApplication",
-    "description": "Бесплатное расширение для браузера, которое обновляет личный кабинет ЕТИС ПГНИУ. Современный дизайн, тёмная тема, удобное расписание.",
+    "description": "Бесплатное расширение для браузера, которое обновляет личный кабинет ЕТИС ПГНИУ. Современный дизайн, мобильная версия, тёмная тема, удобное расписание и аналитика оценок.",
     "offers": {
         "@type": "Offer",
         "price": "0",
@@ -57,7 +58,57 @@
         "name": "dya_dya"
     },
     "image": "https://etisreborn.ru/img/og-image.jpg",
-    "url": "https://etisreborn.ru/"
+    "url": "https://etisreborn.ru/",
+    "downloadUrl": "https://raw.githubusercontent.com/defl-orator/etis-reborn/main/etis.user.js",
+    "sameAs": "https://github.com/defl-orator/etis-reborn"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+        {
+            "@type": "Question",
+            "name": "Можно ли настроить расширение под себя?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Разумеется! В разделе «Настройки» снизу боковой панели можно настроить внешний вид и цвета, минималистичность и гибкость расписания, видимость столбцов оценок и параметры шеринга изображений."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Мои данные (логин/пароль) в безопасности?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Да. Клиентская часть работает прямо в браузере, а логин и пароль от ЕТИС остаются только на вашем устройстве и никуда не передаются. Общение с личным кабинетом идёт напрямую с официальным сайтом ЕТИС ПГНИУ. Облачная часть используется опционально для синхронизации заметок и настроек между устройствами."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Это официальная разработка ПГНИУ?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Нет, это инициатива студента университета для студентов. Проект создан с целью улучшить пользовательский опыт и сделать учебный процесс комфортнее, не нарушает работу сайта и безопасен для использования."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Какие устройства поддерживаются?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Расширение работает на Android (Firefox + Tampermonkey), Windows, macOS и Linux (любой браузер с Tampermonkey или Violentmonkey), а также на iPhone, iPad и Mac (Safari + приложение Stay)."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Почему расширения нет в магазинах Chrome или App Store?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Публикация в Google Chrome Web Store и Apple App Store требует оплаты взноса разработчика в долларах, что технически невозможно из России. Поэтому используется установка через менеджеры скриптов (Tampermonkey / Stay) — это безопасно и стабильно работает на всех платформах."
+            }
+        }
+    ]
     }
     </script>
 
@@ -1566,7 +1617,7 @@
         <div class="header-content">
             <a class="logo" onclick="window.scrollTo({top:0, behavior:'smooth'}); return false;">
                 <div class="logo-img-wrapper">
-                    <img src="img/logo.png" alt="ETIS Reborn Logo">
+                    <img src="img/logo.png" alt="Логотип ЕТИС REBORN" width="48" height="48">
                 </div>
                 <div class="logo-text-wrapper">
                     ЕТИС REBORN
@@ -1577,8 +1628,8 @@
 
     <div class="container">
         <section class="hero">
-            <h1><span>Сделай ЕТИС великим снова</span></h1>
-            <p>Преврати свой кабинет в современный сайт с мобильной адаптацией и новым функционалом</p>
+            <h1><span>ЕТИС REBORN — Обновленный функционал ЕТИС ПГНИУ</span></h1>
+            <p>Сделай ЕТИС великим снова: современный интерфейс, мобильная адаптация, тёмная тема, расписание и аналитика оценок</p>
             <button class="btn btn-flow" onclick="openModal()">
                 <i class="ph-bold ph-download-simple icon-svg"></i>
                 Установить
@@ -1596,13 +1647,13 @@
                     <div class="phone-card">
                         <div class="phone-label label-text-new">REBORN</div>
                         <div class="phone-frame">
-                            <img id="cross-side-new" src="" alt="Mobile Interface">
+                            <img id="cross-side-new" src="img/schedule-mobile-light-new.png" alt="Мобильная версия расписания ЕТИС REBORN" width="470" height="1024">
                         </div>
                     </div>
                     <div class="phone-card">
                         <div class="phone-label label-text-old">Original</div>
                         <div class="phone-frame">
-                            <img id="cross-side-old" src="" alt="Mobile Interface">
+                            <img id="cross-side-old" src="img/schedule-mobile-light-old.png" alt="Оригинальный мобильный интерфейс ЕТИС ПГНИУ" width="1170" height="2532">
                         </div>
                     </div>
                 </div>
@@ -1615,10 +1666,10 @@
                         </div>
 
                         <div class="img-comp-img img-result">
-                            <img id="cross-slider-new" src="" alt="PC Interface">
+                            <img id="cross-slider-new" src="img/schedule-pc-light-new.png" alt="Десктопная версия интерфейса ЕТИС REBORN" width="1506" height="959" loading="lazy">
                         </div>
                         <div class="img-comp-img img-source">
-                            <img id="cross-slider-old" src="" alt="PC Interface">
+                            <img id="cross-slider-old" src="img/schedule-pc-light-old.png" alt="Оригинальный десктопный интерфейс ЕТИС ПГНИУ" width="3012" height="1918" loading="lazy">
                         </div>
                     </div>
                 </div>
@@ -1679,10 +1730,10 @@
                     <div class="slider-label-wrapper wrapper-old"><span class="slider-label old">Original</span></div>
 
                     <div class="img-comp-img img-result">
-                        <img class="dynamic-img" data-ver="new" src="" alt="New Schedule">
+                        <img class="dynamic-img" data-ver="new" src="img/schedule-pc-light-new.png" alt="Новое расписание занятий в ЕТИС REBORN" width="1506" height="959" loading="lazy">
                     </div>
                     <div class="img-comp-img img-source">
-                        <img class="dynamic-img" data-ver="old" src="" alt="Old Schedule">
+                        <img class="dynamic-img" data-ver="old" src="img/schedule-pc-light-old.png" alt="Стандартное расписание занятий в ЕТИС ПГНИУ" width="3012" height="1918" loading="lazy">
                     </div>
                 </div>
 
@@ -1769,10 +1820,10 @@
                     </div>
 
                     <div class="img-comp-img img-result">
-                        <img class="dynamic-img" data-ver="dark-new" src="" alt="Dark Theme">
+                        <img class="dynamic-img" data-ver="dark-new" src="img/schedule-pc-dark-new.png" alt="Тёмная тема интерфейса ЕТИС REBORN" width="1506" height="959" loading="lazy">
                     </div>
                     <div class="img-comp-img img-source">
-                        <img class="dynamic-img" data-ver="light-new" src="" alt="Light Theme">
+                        <img class="dynamic-img" data-ver="light-new" src="img/schedule-pc-light-new.png" alt="Светлая тема интерфейса ЕТИС REBORN" width="1506" height="959" loading="lazy">
                     </div>
                 </div>
 
@@ -1804,10 +1855,10 @@
                     <div class="slider-label-wrapper wrapper-old"><span class="slider-label old">Original</span></div>
 
                     <div class="img-comp-img img-result">
-                        <img class="dynamic-img" data-ver="new" src="" alt="New Grades">
+                        <img class="dynamic-img" data-ver="new" src="img/grades-pc-light-new.png" alt="Обновлённый раздел оценок в ЕТИС REBORN" width="3010" height="1918" loading="lazy">
                     </div>
                     <div class="img-comp-img img-source">
-                        <img class="dynamic-img" data-ver="old" src="" alt="Old Grades">
+                        <img class="dynamic-img" data-ver="old" src="img/grades-pc-light-old.png" alt="Стандартный раздел оценок в ЕТИС ПГНИУ" width="3012" height="1918" loading="lazy">
                     </div>
                 </div>
 
@@ -1841,10 +1892,10 @@
                     <div class="slider-label-wrapper wrapper-old"><span class="slider-label old">Original</span></div>
 
                     <div class="img-comp-img img-result">
-                        <img class="dynamic-img" data-ver="new" src="" alt="New Spravka">
+                        <img class="dynamic-img" data-ver="new" src="img/spravka-pc-light-new.png" alt="Обновлённый раздел объявлений в ЕТИС REBORN" width="3010" height="1918" loading="lazy">
                     </div>
                     <div class="img-comp-img img-source">
-                        <img class="dynamic-img" data-ver="old" src="" alt="Old Spravka">
+                        <img class="dynamic-img" data-ver="old" src="img/spravka-pc-light-old.png" alt="Стандартный раздел объявлений в ЕТИС ПГНИУ" width="3012" height="1918" loading="lazy">
                     </div>
                 </div>
 
@@ -1876,13 +1927,13 @@
                     <div class="analytics-card">
                         <div class="analytics-label">Оценки за сессии</div>
                         <div class="analytics-frame">
-                            <img id="img-analytics-sessions" src="" alt="График оценок за сессии">
+                            <img id="img-analytics-sessions" src="img/analytics-sessions-pc-light.png" alt="График среднего балла и оценок за сессии в ЕТИС REBORN" width="3010" height="1918" loading="lazy">
                         </div>
                     </div>
                     <div class="analytics-card">
                         <div class="analytics-label">Топ предметов</div>
                         <div class="analytics-frame">
-                            <img id="img-analytics-top" src="" alt="Топ предметов">
+                            <img id="img-analytics-top" src="img/analytics-top-pc-light.png" alt="Рейтинг и топ предметов по баллам в ЕТИС REBORN" width="3012" height="1918" loading="lazy">
                         </div>
                     </div>
                 </div>
