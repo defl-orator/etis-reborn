@@ -1043,6 +1043,134 @@
             gap: 35px;
         }
 
+        .footer-cta-wrap {
+            width: 100%;
+            max-width: 760px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .footer-reborn-cta {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .footer-reborn-heading {
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: var(--text-color);
+            letter-spacing: -0.02em;
+            line-height: 1.3;
+        }
+
+        .btn-reborn-muted {
+            background: var(--card-bg);
+            color: var(--text-color) !important;
+            border: 1px solid var(--border-color);
+            padding: 12px 30px;
+            font-size: 1rem;
+            box-shadow: 0 6px 18px var(--shadow);
+        }
+
+        .btn-reborn-muted:hover {
+            transform: translateY(-2px);
+            filter: brightness(0.97);
+        }
+
+        body.dark-mode .btn-reborn-muted:hover {
+            filter: brightness(1.12);
+        }
+
+        .evolved-handoff-card {
+            width: 100%;
+            padding: 34px 32px;
+            border-radius: 28px;
+            background: linear-gradient(145deg, rgba(168, 85, 247, 0.10), rgba(59, 130, 246, 0.08), rgba(236, 72, 153, 0.08));
+            border: 1px solid rgba(168, 85, 247, 0.28);
+            box-shadow: 0 20px 50px rgba(168, 85, 247, 0.10);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body.dark-mode .evolved-handoff-card {
+            background: linear-gradient(145deg, rgba(168, 85, 247, 0.16), rgba(59, 130, 246, 0.12), rgba(236, 72, 153, 0.11));
+            border-color: rgba(168, 85, 247, 0.36);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+        }
+
+        .evolved-handoff-title {
+            font-size: 1.7rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.25;
+            background: linear-gradient(90deg, #A855F7, #3B82F6, #EC4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .evolved-handoff-desc {
+            font-size: 1.08rem;
+            line-height: 1.6;
+            color: var(--text-color);
+            max-width: 600px;
+        }
+
+        .evolved-handoff-notice {
+            display: inline-flex;
+            align-items: flex-start;
+            gap: 10px;
+            text-align: left;
+            padding: 12px 16px;
+            border-radius: 16px;
+            background: rgba(168, 85, 247, 0.09);
+            border: 1px solid rgba(168, 85, 247, 0.22);
+            color: var(--text-secondary);
+            font-size: 0.94rem;
+            line-height: 1.5;
+            max-width: 600px;
+        }
+
+        body.dark-mode .evolved-handoff-notice {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.12);
+            color: #d1d5db;
+        }
+
+        .evolved-handoff-notice i {
+            color: #A855F7;
+            font-size: 20px;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 768px) {
+            .evolved-handoff-card {
+                padding: 26px 20px;
+                border-radius: 22px;
+            }
+
+            .footer-reborn-heading {
+                font-size: 1.2rem;
+            }
+
+            .evolved-handoff-title {
+                font-size: 1.35rem;
+            }
+
+            .evolved-handoff-desc {
+                font-size: 0.98rem;
+            }
+        }
+
         .footer-info-row {
             display: flex;
             flex-wrap: wrap;
@@ -2075,13 +2203,34 @@
 
     <footer>
         <div class="container footer-content">
-            <button class="btn btn-flow" onclick="openModal()">
-                <i class="ph-bold ph-download-simple icon-svg"></i>
-                Установить
-            </button>
+            <div class="footer-cta-wrap">
+                <div class="footer-reborn-cta">
+                    <h2 class="footer-reborn-heading">Преврати свой кабинет в современный сайт</h2>
+                    <button class="btn btn-reborn-muted" onclick="openModal()">
+                        <i class="ph-bold ph-download-simple icon-svg"></i>
+                        Установить ЕТИС REBORN
+                    </button>
+                </div>
+
+                <div class="evolved-handoff-card">
+                    <div class="evolved-handoff-title">... или перейди на новый уровень эволюции</div>
+                    <p class="evolved-handoff-desc">
+                        <b>ЕТИС EVOLVED</b> взял всё лучшее из <b>ЕТИС REBORN</b> и <b>ЕТИС Mobile</b> и теперь доступен на любом устройстве — прямо в браузере или как PWA-приложение без расширений и менеджеров скриптов.
+                    </p>
+                    <div class="evolved-handoff-notice">
+                        <i class="ph-fill ph-info"></i>
+                        <span>В <b>ЕТИС REBORN</b> больше не будут выходить новые обновления и функции — вся дальнейшая разработка переехала в <b>ЕТИС EVOLVED</b>, поэтому имеет смысл перейти уже сейчас. Все твои заметки, настройки и пары легко переносятся через общий ключ облачной синхронизации.</span>
+                    </div>
+                    <a href="https://etisevolved.ru/" class="btn btn-flow" target="_blank" rel="noopener noreferrer">
+                        <i class="ph-bold ph-arrow-up-right icon-svg"></i>
+                        Перейти на ЕТИС EVOLVED
+                    </a>
+                </div>
+            </div>
 
             <div class="footer-info-row">
                 <span>&copy; 2026 ЕТИС REBORN</span>
+                <a href="https://etisevolved.ru/" target="_blank" rel="noopener noreferrer">ЕТИС EVOLVED</a>
                 <a href="https://github.com/defl-orator/etis-reborn" target="_blank">GitHub</a>
                 <a href="https://student.psu.ru" target="_blank">Официальный сайт ЕТИС</a>
                 <span>Основано на <a href="https://vk.com/etis20" target="_blank">ETIS 2.0</a></span>
