@@ -17,8 +17,14 @@ const toPh = (name) => {
 // Заменяет текстовое имя иконки внутри элемента на тег <i class="ph">
 function upgrade(el) {
     if (!el || el.nodeType !== 1) return;
-    const textNode = Array.from(el.childNodes).find(n => n.nodeType === 3 && n.nodeValue.trim());
-    if (!textNode && !el.dataset.icon) return;
+    let textNode = null;
+    for (let n = el.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3 && n.nodeValue.trim()) {
+            textNode = n;
+            break;
+        }
+    }
+    if (!textNode && (el.classList.contains('ph-ready') || !el.dataset.icon)) return;
     const name = textNode ? textNode.nodeValue.trim() : el.dataset.icon;
     if (!name) return;
 
@@ -43,6 +49,7 @@ function upgrade(el) {
 // Сканирует DOM-узел и преобразует все найденные иконки
 function scan(node) {
     if (!node || node.nodeType !== 1) return;
+    if (node.tagName === 'I' && node.classList.contains('ph')) return;
     if (node.matches(SEL)) upgrade(node);
     node.querySelectorAll(SEL).forEach(upgrade);
 }
@@ -52,18 +59,23 @@ export function iconsBoot() {
     const mo = new MutationObserver(muts => {
         for (const m of muts) {
             if (m.type === 'characterData') {
+                if (!m.target.nodeValue.trim()) continue;
                 const el = m.target.parentElement?.closest(SEL);
                 if (el) upgrade(el);
             } else if (m.type === 'childList') {
+                if (m.addedNodes.length === 1) {
+                    const only = m.addedNodes[0];
+                    if (only.nodeType === 1 && only.tagName === 'I' && only.classList.contains('ph')) continue;
+                }
                 const parentEl = m.target.nodeType === 1 ? m.target.closest(SEL) : m.target.parentElement?.closest(SEL);
                 if (parentEl) upgrade(parentEl);
-                m.addedNodes.forEach(node => {
+                for (const node of m.addedNodes) {
                     if (node.nodeType === 1) scan(node);
-                    else if (node.nodeType === 3) {
+                    else if (node.nodeType === 3 && node.nodeValue.trim()) {
                         const p = node.parentElement?.closest(SEL);
                         if (p) upgrade(p);
                     }
-                });
+                }
             }
         }
     });

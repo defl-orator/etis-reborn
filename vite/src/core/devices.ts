@@ -1,5 +1,4 @@
 import { targetWindow } from './console-api';
-import { ActiveTheme } from '../types/index.js';
 
 // Метаданные зарегистрированного устройства для облачной синхронизации
 export interface DeviceMeta {

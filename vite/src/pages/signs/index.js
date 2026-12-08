@@ -218,7 +218,7 @@ export function renderSignsPage() {
         if (totalUpdates > 0 && !isFirstRun) {
             storedData.lastUpdated = Date.now();
 
-            if (generalConfig.gradeNotifications !== false) {
+            if (generalConfig.notificationsEnabled !== false && generalConfig.notificationsConfig?.grades !== false) {
                 if (totalUpdates === 1) {
                     if (scoreUpdates.length === 1) {
                         const u = scoreUpdates[0];

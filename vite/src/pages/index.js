@@ -6,6 +6,7 @@ import { renderBlankFormsPage } from './blank-forms.js';
 import { renderCertificatesPage } from './certificates.js';
 import { renderChangeEmailPage } from './change-email.js';
 import { renderChangePasswordPage } from './change-password.js';
+import { renderChangePrPage } from './change-pr.js';
 import { renderContractsPage } from './contracts.js';
 import { renderEducationStandardPage } from './education-standard.js';
 import { renderElectronicResourcesPage } from './electronic-resources.js';
@@ -44,6 +45,8 @@ const handlers = new Map([
     ['stu.change_pass_form', renderChangePasswordPage],
     ['stu.change_pass', renderChangePasswordPage],
     ['stu_email_pkg.change_email', renderChangeEmailPage],
+    ['stu.change_pr_page', renderChangePrPage],
+    ['stu.change_pr', renderChangePrPage],
     ['stu_ann.announces', renderAnnouncePage],
     ['stu.announce', renderAnnouncePage],
     ['stu.teacher_notes', renderTeacherNotesPage],

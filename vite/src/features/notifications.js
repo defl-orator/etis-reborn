@@ -1,4 +1,5 @@
 import { openDiaryModal } from '../modals/diary.js';
+import { openEvolvedModal } from '../modals/evolved.js';
 import { openSettingsModal } from '../modals/settings.js';
 import { saveSyncData } from '../sync/data.js';
 import { returnToDrawer } from '../ui/drawer.js';
@@ -28,8 +29,28 @@ const isAllowedNotification = (n) => {
     // 4. Напоминания о дедлайнах из дневника
     if (title.includes('Напоминание') || icon === 'alarm' || n.id?.startsWith('notif_diary_') || targetUrl === '#diary') return true;
 
+    // 5. Анонс релиза ЕТИС EVOLVED
+    if (n.id === 'notif_evolved_release' || targetUrl === '#evolved') return true;
+
     return false;
 };
+
+// Однократно добавляет уведомление о релизе ЕТИС EVOLVED в колокольчик при запуске обновлённой версии
+export function ensureEvolvedReleaseNotification() {
+    const flagKey = 'etis_evolved_notif_added_v1';
+    if (localStorage.getItem(flagKey) === 'true') return;
+
+    addNotificationToHistory({
+        id: 'notif_evolved_release',
+        title: 'Релиз ЕТИС EVOLVED',
+        subject: 'Вышел новый сервис на основе ЕТИС REBORN',
+        body: 'Нажмите, чтобы узнать подробности и перейти в ЕТИС EVOLVED.',
+        type: 'info',
+        icon: 'auto_awesome',
+        targetUrl: '#evolved'
+    });
+    localStorage.setItem(flagKey, 'true');
+}
 
 // Добавление уведомления в историю с дедупликацией и синхронизацией
 export function addNotificationToHistory({ title, subject, body, type = 'info', icon = 'notifications', targetUrl = null, id = null }) {
@@ -192,6 +213,9 @@ export function openNotificationsModal() {
                     } else if (targetUrl === '#diary') {
                         closeAll();
                         if (typeof openDiaryModal === 'function') openDiaryModal('deadlines');
+                    } else if (targetUrl === '#evolved') {
+                        closeAll();
+                        if (typeof openEvolvedModal === 'function') openEvolvedModal();
                     } else if (targetUrl) {
                         if (window.location.href.includes(targetUrl)) {
                             window.location.reload();

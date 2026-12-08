@@ -45,6 +45,15 @@ export function initSidebar() {
                     `;
         safeAppend(sidebarStyles);
 
+        // Закрытие мобильной шторки перед открытием модалки
+        const closeMobileSidebarIfOpen = () => {
+            if (sidebar.classList.contains('mobile-active')) {
+                sidebar.classList.remove('mobile-active');
+                document.querySelector('.mobile-overlay')?.classList.remove('active');
+                document.querySelector('.mobile-dock-drawer-btn, .mobile-menu-btn')?.classList.remove('open');
+            }
+        };
+
         if (!sidebar.querySelector('.sidebar-logo')) {
             const logo = document.createElement('div');
             logo.className = 'sidebar-logo';
@@ -65,16 +74,6 @@ export function initSidebar() {
                             </div>
                         `;
             sidebar.prepend(logo);
-
-            // Закрытие мобильной шторки перед открытием модалки
-            const closeMobileSidebarIfOpen = () => {
-                const side = document.querySelector('.span3');
-                if (side && side.classList.contains('mobile-active')) {
-                    side.classList.remove('mobile-active');
-                    document.querySelector('.mobile-overlay')?.classList.remove('active');
-                    document.querySelector('.mobile-menu-btn')?.classList.remove('open');
-                }
-            };
 
             const searchBtn = logo.querySelector('#sidebar-search-btn');
             if (searchBtn) {
@@ -331,87 +330,39 @@ export function initSidebar() {
             }
         }
 
-        // Вкладка "Настройки"
-        const settingsLi = document.createElement("li");
-        settingsLi.className = 'theme-switcher-item';
-        const settingsLink = document.createElement("a");
-        settingsLink.style.cursor = 'pointer';
-        settingsLink.href = "#settings";
-        settingsLink.textContent = 'Настройки';
+        const createSidebarActionItem = (href, label, onClick) => {
+            const li = document.createElement('li');
+            li.className = 'theme-switcher-item';
+            const link = document.createElement('a');
+            link.style.cursor = 'pointer';
+            link.href = href;
+            link.textContent = label;
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                closeMobileSidebarIfOpen();
+                onClick();
+            });
+            li.appendChild(link);
+            return li;
+        };
 
-        settingsLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            const side = document.querySelector('.span3');
-            if (side && side.classList.contains('mobile-active')) {
-                side.classList.remove('mobile-active');
-                document.querySelector('.mobile-overlay')?.classList.remove('active');
-                document.querySelector('.mobile-menu-btn')?.classList.remove('open');
-            }
-
-            let targetTab = 'main';
-
-            // Автоматический выбор контекстной вкладки только на ПК
-            if (window.innerWidth > 960) {
-                const currentUrl = window.location.href;
-                if (currentUrl.includes('timetable') || currentUrl.includes('group_tt')) {
-                    targetTab = 'timetable';
-                } else if (currentUrl.includes('signs')) {
-                    targetTab = 'grades';
-                } else {
-                    targetTab = 'general';
+        // Вкладки «Настройки», «Профиль», «Дневник»
+        allListItems.push(
+            createSidebarActionItem('#settings', 'Настройки', () => {
+                let targetTab = 'main';
+                if (window.innerWidth > 960) {
+                    const currentUrl = window.location.href;
+                    targetTab = (currentUrl.includes('timetable') || currentUrl.includes('group_tt'))
+                        ? 'timetable'
+                        : (currentUrl.includes('signs') ? 'grades' : 'general');
                 }
-            }
-
-            openSettingsModal(targetTab);
-        });
-
-        settingsLi.appendChild(settingsLink);
-        allListItems.push(settingsLi);
-
-        // Вкладка "Профиль"
-        const profileLi = document.createElement("li");
-        profileLi.className = 'theme-switcher-item';
-        const profileLink = document.createElement("a");
-        profileLink.style.cursor = 'pointer';
-        profileLink.href = "#profile";
-        profileLink.textContent = 'Профиль';
-
-        profileLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            const side = document.querySelector('.span3');
-            if (side && side.classList.contains('mobile-active')) {
-                side.classList.remove('mobile-active');
-                document.querySelector('.mobile-overlay')?.classList.remove('active');
-                document.querySelector('.mobile-menu-btn')?.classList.remove('open');
-            }
-            // На смартфонах открываем меню выбора, на ПК — сразу «Мой профиль»
-            openProfileModal(window.innerWidth <= 960 ? 'menu' : 'main');
-        });
-
-        profileLi.appendChild(profileLink);
-        allListItems.push(profileLi);
-
-        // Вкладка "Дневник"
-        const diaryLi = document.createElement("li");
-        diaryLi.className = 'theme-switcher-item';
-        const diaryLink = document.createElement("a");
-        diaryLink.style.cursor = 'pointer';
-        diaryLink.href = "#diary";
-        diaryLink.textContent = 'Дневник';
-
-        diaryLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            const side = document.querySelector('.span3');
-            if (side && side.classList.contains('mobile-active')) {
-                side.classList.remove('mobile-active');
-                document.querySelector('.mobile-overlay')?.classList.remove('active');
-                document.querySelector('.mobile-dock-drawer-btn, .mobile-menu-btn')?.classList.remove('open');
-            }
-            openDiaryModal();
-        });
-
-        diaryLi.appendChild(diaryLink);
-        allListItems.push(diaryLi);
+                openSettingsModal(targetTab);
+            }),
+            createSidebarActionItem('#profile', 'Профиль', () => {
+                openProfileModal(window.innerWidth <= 960 ? 'menu' : 'main');
+            }),
+            createSidebarActionItem('#diary', 'Дневник', () => openDiaryModal())
+        );
 
         const allowedDotHrefs = ['stu_ann.announces', 'stu.teacher_notes', 'est_pkg.show_list'];
 

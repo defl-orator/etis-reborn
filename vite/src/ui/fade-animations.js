@@ -11,14 +11,7 @@ export function initFadeAnimations() {
     const animatedElements = document.querySelectorAll(animatedSelectors);
 
     // Отсеиваем вложенные элементы (чтобы таблица внутри карточки не прыгала второй раз)
-    const topLevelElements = Array.from(animatedElements).filter(el => {
-        let parent = el.parentElement;
-        while (parent && parent !== document.body) {
-            if (parent.matches && parent.matches(animatedSelectors)) return false;
-            parent = parent.parentElement;
-        }
-        return true;
-    });
+    const topLevelElements = Array.from(animatedElements).filter(el => !el.parentElement?.closest(animatedSelectors));
 
     topLevelElements.forEach(el => el.classList.add('anim-fade-up'));
 

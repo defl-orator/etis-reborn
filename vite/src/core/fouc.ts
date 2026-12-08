@@ -23,16 +23,19 @@ export function foucBoot1(): void {
 
 // Показывает страницу и удаляет временный FOUC-экран
 export function revealPage(): void {
-    const mainStyle = document.getElementById('etis-reborn-styles');
-    if (mainStyle && document.head && mainStyle.parentNode !== document.head) {
-        document.head.appendChild(mainStyle);
-    } else if (mainStyle && document.head && document.head.lastElementChild !== mainStyle) {
-        document.head.appendChild(mainStyle);
+    if (document.head) {
+        const mainStyle = document.getElementById('etis-reborn-styles');
+        if (mainStyle && document.head.lastElementChild !== mainStyle) {
+            document.head.appendChild(mainStyle);
+        }
+        const accentStyle = document.getElementById('etis-dynamic-accent');
+        if (accentStyle && document.head.lastElementChild !== accentStyle) {
+            document.head.appendChild(accentStyle);
+        }
     }
 
     document.documentElement.classList.add('etis-ready');
-    const guard = document.getElementById(FOUC_GUARD_ID);
-    if (guard) guard.remove();
+    document.getElementById(FOUC_GUARD_ID)?.remove();
 }
 
 // Запускает страховочный таймер показа страницы на случай задержки DOMContentLoaded

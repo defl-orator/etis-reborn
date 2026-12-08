@@ -10,6 +10,13 @@ const DEFAULT_CONFIG: GeneralConfig = {
     showSunday: false,
     absoluteScores: false,
     compactGrades: false,
+    notificationsEnabled: true,
+    notificationsConfig: {
+        grades: true,
+        timetable: true,
+        diary: true,
+        actions: true
+    },
     gradeNotifications: true,
     timetableNotifications: true,
     watermark: true,
@@ -44,9 +51,17 @@ export function loadGeneralConfig(): void {
         const saved = localStorage.getItem('etis_general_config');
         if (saved) {
             const parsed = JSON.parse(saved);
+            const legacyGrades = parsed.gradeNotifications !== undefined ? parsed.gradeNotifications : true;
+            const legacyTimetable = parsed.timetableNotifications !== undefined ? parsed.timetableNotifications : true;
             generalConfig = {
                 ...DEFAULT_CONFIG,
                 ...parsed,
+                notificationsConfig: {
+                    ...DEFAULT_CONFIG.notificationsConfig,
+                    grades: legacyGrades,
+                    timetable: legacyTimetable,
+                    ...(parsed.notificationsConfig || {})
+                },
                 betaFeatures: { ...DEFAULT_CONFIG.betaFeatures, ...(parsed.betaFeatures || {}) },
                 compactGradesConfig: { ...DEFAULT_CONFIG.compactGradesConfig, ...(parsed.compactGradesConfig || {}) }
             };

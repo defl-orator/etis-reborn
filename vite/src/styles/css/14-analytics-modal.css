@@ -381,3 +381,31 @@ td.pair_teacher .eval {
     }
 }
 
+.cons-teacher-action-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    outline: none !important;
+}
+.cons-teacher-action-btn .material-icons {
+    font-size: 18px !important;
+    color: var(--color-text-secondary) !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+}
+.cons-teacher-action-btn.delete-teacher-btn .material-icons {
+    color: var(--color-red) !important;
+}
+
+

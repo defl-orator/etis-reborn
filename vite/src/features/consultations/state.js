@@ -1,12 +1,42 @@
 import { triggerSilentCloudUpload } from '../../sync/cloud.js';
+import { safeParseJSON } from '../../sync/crypto.ts';
 import { deduplicateConsultations, saveSyncData } from '../../sync/data.js';
 
 // Ключ хранения и дедуплицированный список файлов консультаций
 const CONSULTATIONS_KEY = 'etis_consultation_files_v1';
 
-let consultationsFilesRaw = JSON.parse(localStorage.getItem(CONSULTATIONS_KEY) || '[]');
+let consultationsFilesRaw = safeParseJSON(localStorage.getItem(CONSULTATIONS_KEY), []);
 
 export let consultationsFiles = deduplicateConsultations(consultationsFilesRaw);
+
+const DAYS = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
+const AUD_REGEX = /кабинет\s+декана\s*№?\s*\d+\s*корп\.?\s*\d+|ауд\.?\s*\d+[а-яa-z]*\s*[\/\\]\s*\d+[а-яa-z]*|ауд\.?\s*\d+[а-яa-z]*/i;
+const AUD_REGEX_G = new RegExp(AUD_REGEX.source, 'ig');
+const DAYS_REGEX_G = /понедельник|вторник|среда|четверг|пятница|суббота|воскресенье/ig;
+const DAY_RANGE_REGEX = /(понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)\s*(?:-|–|по)\s*(понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)/i;
+const TIME_REGEX_G = /(?:с\s+)?(\d{1,2}[:.]\d{2})(?:\s*(?:[-–]|до)\s*(\d{1,2}[:.]\d{2}))?/ig;
+const LINK_REGEX = /(https?:\/\/\S+)/i;
+const LINK_REGEX_G = /(https?:\/\/\S+)/ig;
+const EMAIL_REGEX = /[\w.-]+@[\w.-]+\.\w+/;
+
+const NOTES_CLEANUP_RULES = [
+    [/электронная почта(?: преподавателя)?\s*:?/ig, ''],
+    [/e-?mail\s*:?/ig, ''],
+    [/ссылка для подключения\s*:?/ig, ''],
+    [/онлайн\s*ссылка\s*/ig, ''],
+    [/онлайн/ig, ''],
+    [/Идентификатор конференции[:\s]*\d+([\s-]*\d+)*\s*Код доступа[:\s]*\S+/ig, ''],
+    [/консультаци[яи]\s*строго\s*по\s+предварительной\s+записи\s*по\s+эл\.почте:?/ig, 'По предварительной записи'],
+    [/консультаци[яи]\s+по\s+[а-я]+/ig, ''],
+    [/в\s+университете\s+по\s+договоренности\s+в/ig, 'По договоренности'],
+    [/или\s+по\s+[а-я]+/ig, ''],
+    [/по\s+договоренности/ig, ''],
+    [/тел\.?\s*[\d-]{7,}/ig, ''],
+    [/\s*[-–]\s*(?=\s|$)/g, ' '],
+    [/\(\s*\)/g, ''],
+    [/^[.,:;–-]\s*/g, ''],
+    [/\s*[.,:;–-]$/g, ''],
+];
 
 // Обновление списка файлов консультаций в памяти
 export function setConsultationsFiles(value) {
@@ -25,25 +55,18 @@ export function saveConsultationsState() {
 
 // Извлечение почты, времени, аудиторий, ссылок и примечаний из текста консультации
 export function parseConsultationInfo(rawText, rawHtml) {
-    const info = { email: '', events:[], notes: '' };
+    const info = { email: '', events: [], notes: '' };
 
-    const emailMatch = rawText.match(/[\w.-]+@[\w.-]+\.\w+/);
+    const emailMatch = rawText.match(EMAIL_REGEX);
     if (emailMatch) info.email = emailMatch[0];
 
-    // Строковые исходники для регулярных выражений (защита от багов Safari и lastIndex)
-    const audRegexStr = 'кабинет\\s+декана\\s*№?\\s*\\d+\\s*корп\\.?\\s*\\d+|ауд\\.?\\s*\\d+[а-яa-z]*\\s*[\\/\\\\]\\s*\\d+[а-яa-z]*|ауд\\.?\\s*\\d+[а-яa-z]*';
-    const daysRegexStr = 'понедельник|вторник|среда|четверг|пятница|суббота|воскресенье';
-    const timeRegexStr = '(?:с\\s+)?(\\d{1,2}[:.]\\d{2})(?:\\s*(?:[-–]|до)\\s*(\\d{1,2}[:.]\\d{2}))?';
-
-    const DAYS =['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
-
-    const blockIsStrictAgreement = rawText.toLowerCase().includes('по договоренности') || rawText.toLowerCase().includes('договоренност');
-    const blockIsRecording = rawText.toLowerCase().includes('по предварительной записи') || rawText.toLowerCase().includes('запис');
+    const lowerRaw = rawText.toLowerCase();
+    const blockIsStrictAgreement = lowerRaw.includes('договоренност');
+    const blockIsRecording = lowerRaw.includes('запис');
 
     // Превращаем HTML в текст, заменяя переносы на спецсимвол "|", чтобы не терять контекст
-    const safeHtml = rawHtml.replace(/<br\s*\/?>|<\/p>/gi, ' | ');
     const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = safeHtml;
+    tempDiv.innerHTML = rawHtml.replace(/<br\s*\/?>|<\/p>/gi, ' | ');
     const cleanText = tempDiv.textContent.replace(/\s+/g, ' ').trim();
 
     // Разбиваем на независимые смысловые блоки
@@ -53,22 +76,16 @@ export function parseConsultationInfo(rawText, rawHtml) {
         let chunkText = chunk.trim();
         if (!chunkText) return;
 
-        // Локальные регулярки (создаются заново для каждого куска, чтобы lastIndex был равен 0)
-        const localAudRegex = new RegExp(audRegexStr, 'i');
-        const localDaysRegex = new RegExp(daysRegexStr, 'ig');
-        const localTimeRegex = new RegExp(timeRegexStr, 'ig');
-        const localLinkRegex = /(https?:\/\/\S+)/i;
-
-        const chunkAudMatch = chunkText.match(localAudRegex);
+        const chunkAudMatch = chunkText.match(AUD_REGEX);
         const chunkAud = chunkAudMatch ? chunkAudMatch[0].replace(/\s+/g, ' ').trim() : '';
 
-        const chunkLinkMatch = chunkText.match(localLinkRegex);
+        const chunkLinkMatch = chunkText.match(LINK_REGEX);
         const chunkLink = chunkLinkMatch ? chunkLinkMatch[1] : '';
 
-        let chunkDays =[];
+        let chunkDays = [];
 
         // Ищем диапазоны дней
-        const rangeMatch = chunkText.match(/(понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)\s*(?:-|–|по)\s*(понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)/i);
+        const rangeMatch = chunkText.match(DAY_RANGE_REGEX);
         if (rangeMatch) {
             const startIdx = DAYS.indexOf(rangeMatch[1].toLowerCase());
             const endIdx = DAYS.indexOf(rangeMatch[2].toLowerCase());
@@ -79,25 +96,27 @@ export function parseConsultationInfo(rawText, rawHtml) {
         }
 
         // Ищем одиночные дни
-        const individualDays = [...chunkText.matchAll(localDaysRegex)];
-        individualDays.forEach(d => chunkDays.push(d[0].toLowerCase()));
+        DAYS_REGEX_G.lastIndex = 0;
+        for (const d of chunkText.matchAll(DAYS_REGEX_G)) chunkDays.push(d[0].toLowerCase());
         chunkDays = [...new Set(chunkDays)];
 
-        const times =[...chunkText.matchAll(localTimeRegex)];
+        TIME_REGEX_G.lastIndex = 0;
+        const times = [...chunkText.matchAll(TIME_REGEX_G)];
 
-        let weekType = 'all';
-        if (chunkText.toLowerCase().includes('по нечетным') || chunkText.toLowerCase().includes('по нечётным')) weekType = 'odd';
-        else if (chunkText.toLowerCase().includes('по четным') || chunkText.toLowerCase().includes('по чётным')) weekType = 'even';
+        const lowerChunk = chunkText.toLowerCase();
+        const weekType = (lowerChunk.includes('по нечетным') || lowerChunk.includes('по нечётным'))
+            ? 'odd'
+            : ((lowerChunk.includes('по четным') || lowerChunk.includes('по чётным')) ? 'even' : 'all');
 
         // Создание событий
         if (chunkDays.length > 0 && times.length > 0) {
             const t = times[0];
             chunkDays.forEach(day => {
                 info.events.push({
-                    dayName: day.charAt(0).toUpperCase() + day.slice(1).toLowerCase(),
+                    dayName: day.charAt(0).toUpperCase() + day.slice(1),
                     startTime: t[1].replace('.', ':'),
                     endTime: t[2] ? t[2].replace('.', ':') : '',
-                    weekType: weekType,
+                    weekType,
                     aud: chunkAud,
                     link: chunkLink
                 });
@@ -105,10 +124,10 @@ export function parseConsultationInfo(rawText, rawHtml) {
         } else if (chunkDays.length > 0) {
             chunkDays.forEach(day => {
                 info.events.push({
-                    dayName: day.charAt(0).toUpperCase() + day.slice(1).toLowerCase(),
+                    dayName: day.charAt(0).toUpperCase() + day.slice(1),
                     startTime: 'По дог.',
                     endTime: '',
-                    weekType: weekType,
+                    weekType,
                     aud: chunkAud,
                     link: chunkLink
                 });
@@ -119,7 +138,7 @@ export function parseConsultationInfo(rawText, rawHtml) {
                 dayName: 'По договоренности',
                 startTime: t[1].replace('.', ':'),
                 endTime: t[2] ? t[2].replace('.', ':') : '',
-                weekType: weekType,
+                weekType,
                 aud: chunkAud,
                 link: chunkLink
             });
@@ -128,26 +147,27 @@ export function parseConsultationInfo(rawText, rawHtml) {
 
     // Если не найдено конкретных событий, но есть договоренность/запись/аудитория/ссылка
     if (info.events.length === 0) {
-        if (blockIsStrictAgreement || blockIsRecording || rawText.match(new RegExp(audRegexStr, 'i')) || rawText.match(/(https?:\/\/\S+)/i)) {
-
-            const allAuds =[...rawText.matchAll(new RegExp(audRegexStr, 'ig'))].map(m => m[0].replace(/\s+/g, ' ').trim());
-            const allLinks =[...rawText.matchAll(/(https?:\/\/\S+)/ig)].map(m => m[1]);
+        if (blockIsStrictAgreement || blockIsRecording || AUD_REGEX.test(rawText) || LINK_REGEX.test(rawText)) {
+            AUD_REGEX_G.lastIndex = 0;
+            LINK_REGEX_G.lastIndex = 0;
+            const allAuds = [...rawText.matchAll(AUD_REGEX_G)].map(m => m[0].replace(/\s+/g, ' ').trim());
+            const allLinks = [...rawText.matchAll(LINK_REGEX_G)].map(m => m[1]);
 
             info.events.push({
                 dayName: 'По договоренности',
                 startTime: '',
                 endTime: '',
                 weekType: 'all',
-                aud: allAuds.length > 0 ? allAuds[0] : '',
-                link: allLinks.length > 0 ? allLinks[0] : ''
+                aud: allAuds[0] || '',
+                link: allLinks[0] || ''
             });
         }
     } else {
         // Фоллбек ссылок/аудиторий (только если ни в одном дне они не были найдены локально)
-        const globalAudMatch = rawText.match(new RegExp(audRegexStr, 'i'));
+        const globalAudMatch = rawText.match(AUD_REGEX);
         const globalAud = globalAudMatch ? globalAudMatch[0].replace(/\s+/g, ' ').trim() : '';
 
-        const globalLinkMatch = rawHtml.match(/href=["'](https?:\/\/[^"']+)["']/i) || rawText.match(/(https?:\/\/\S+)/i);
+        const globalLinkMatch = rawHtml.match(/href=["'](https?:\/\/[^"']+)["']/i) || rawText.match(LINK_REGEX);
         const globalLink = globalLinkMatch ? globalLinkMatch[1] : '';
 
         const hasAnyLink = info.events.some(e => e.link);
@@ -160,45 +180,30 @@ export function parseConsultationInfo(rawText, rawHtml) {
     }
 
     // Очистка примечаний (заметок)
-    let notesText = rawText;
-    notesText = notesText.replace(new RegExp(daysRegexStr, 'ig'), '').replace(new RegExp(timeRegexStr, 'ig'), '');
-    if (info.email) notesText = notesText.replace(new RegExp(info.email, 'gi'), '');
-    notesText = notesText.replace(/https?:\/\/[^\s]+/ig, '');
-    notesText = notesText.replace(new RegExp(audRegexStr, 'ig'), '');
+    let notesText = rawText
+        .replace(DAYS_REGEX_G, '')
+        .replace(TIME_REGEX_G, '')
+        .replace(LINK_REGEX_G, '')
+        .replace(AUD_REGEX_G, '');
+    if (info.email) notesText = notesText.replaceAll(info.email, '');
 
-    notesText = notesText.replace(/электронная почта(?: преподавателя)?\s*:?/ig, '');
-    notesText = notesText.replace(/e-?mail\s*:?/ig, '');
-    notesText = notesText.replace(/ссылка для подключения\s*:?/ig, '');
-    notesText = notesText.replace(/онлайн\s*ссылка\s*/ig, '');
-    notesText = notesText.replace(/онлайн/ig, '');
-    notesText = notesText.replace(/Идентификатор конференции[:\s]*\d+([\s-]*\d+)*\s*Код доступа[:\s]*\S+/ig, '');
-    notesText = notesText.replace(/консультаци[яи]\s*строго\s*по\s+предварительной\s+записи\s*по\s+эл\.почте:?/ig, 'По предварительной записи');
-    notesText = notesText.replace(/консультаци[яи]\s+по\s+[а-я]+/ig, '');
-    notesText = notesText.replace(/в\s+университете\s+по\s+договоренности\s+в/ig, 'По договоренности');
-    notesText = notesText.replace(/или\s+по\s+[а-я]+/ig, '');
-    notesText = notesText.replace(/по\s+договоренности/ig, '');
-    notesText = notesText.replace(/тел\.?\s*[\d-]{7,}/ig, '');
-    notesText = notesText.replace(/\s*[-–]\s*(?=\s|$)/g, ' ');
-
-    notesText = notesText.replace(/\(\s*\)/g, '').trim();
-    notesText = notesText.replace(/^[.,:;–-]\s*/g, '').trim();
-    notesText = notesText.replace(/\s*[.,:;–-]$/g, '').trim();
+    for (const [pattern, replacement] of NOTES_CLEANUP_RULES) {
+        notesText = notesText.replace(pattern, replacement);
+    }
+    notesText = notesText.trim();
 
     if (notesText.length > 2 && !/^\W+$/.test(notesText)) {
         info.notes = notesText.replace(/\s+/g, ' ').trim();
     }
 
     // Дедупликация
-    const uniqueEvents =[];
     const seen = new Set();
-    info.events.forEach(ev => {
+    info.events = info.events.filter(ev => {
         const str = `${ev.dayName}_${ev.startTime}_${ev.aud}_${ev.link}_${ev.weekType}`;
-        if (!seen.has(str)) {
-            seen.add(str);
-            uniqueEvents.push(ev);
-        }
+        if (seen.has(str)) return false;
+        seen.add(str);
+        return true;
     });
-    info.events = uniqueEvents;
 
     return info;
 }

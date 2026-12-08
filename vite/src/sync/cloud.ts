@@ -256,8 +256,10 @@ export function uploadDataToCloud(skipPreDownload = false): Promise<boolean> {
         try {
             const uploadStartTime = Date.now();
             const dirtyMap = getDirtyMap();
-            const vaultId = await EtisCrypto.getCloudVaultId(masterKey);
-            const writeToken = await EtisCrypto.getWriteToken(masterKey);
+            const [vaultId, writeToken] = await Promise.all([
+                EtisCrypto.getCloudVaultId(masterKey),
+                EtisCrypto.getWriteToken(masterKey)
+            ]);
 
             const cloudPlainMap: Record<string, string> = {};
             if (!skipPreDownload) {
@@ -265,19 +267,19 @@ export function uploadDataToCloud(skipPreDownload = false): Promise<boolean> {
                 if (rawData && rawData.vaultSalt) {
                     const oldSaltBytes = Uint8Array.from(atob(rawData.vaultSalt), c => c.charCodeAt(0));
                     const oldAesKey = await EtisCrypto.deriveAesKey(masterKey, oldSaltBytes);
-                    for (const cloudField of Object.keys(SYNC_KEYS_MAP)) {
+                    await Promise.all(Object.keys(SYNC_KEYS_MAP).map(async (cloudField) => {
                         const encVal = rawData[cloudField];
                         if (encVal && typeof encVal === 'string') {
                             try {
                                 cloudPlainMap[cloudField] = await EtisCrypto.decryptWithKey(encVal, oldAesKey);
                             } catch (err) {}
                         }
-                    }
+                    }));
                 }
             }
 
             const dynamicSaltBytes = crypto.getRandomValues(new Uint8Array(16));
-            const vaultSaltBase64 = btoa(String.fromCharCode.apply(null, Array.from(dynamicSaltBytes)));
+            const vaultSaltBase64 = btoa(String.fromCharCode(...dynamicSaltBytes));
             const newAesKey = await EtisCrypto.deriveAesKey(masterKey, dynamicSaltBytes);
 
             const payload: Record<string, any> = {
@@ -285,12 +287,12 @@ export function uploadDataToCloud(skipPreDownload = false): Promise<boolean> {
                 writeToken: writeToken
             };
 
-            for (const [cloudField, localKey] of Object.entries(SYNC_KEYS_MAP)) {
+            await Promise.all(Object.entries(SYNC_KEYS_MAP).map(async ([cloudField, localKey]) => {
                 if (!isSyncFieldEnabled(cloudField)) {
                     if (cloudPlainMap[cloudField] !== undefined) {
                         payload[cloudField] = await EtisCrypto.encryptWithKey(cloudPlainMap[cloudField], newAesKey);
                     }
-                    continue;
+                    return;
                 }
 
                 let valToUpload = localStorage.getItem(localKey);
@@ -299,8 +301,7 @@ export function uploadDataToCloud(skipPreDownload = false): Promise<boolean> {
                 if (localKey === 'etis_sync_meta' && !skipPreDownload && cloudPlainMap[cloudField]) {
                     const localMeta = safeParseJSON<SyncMeta>(valToUpload, {});
                     const cloudMeta = safeParseJSON<SyncMeta>(cloudPlainMap[cloudField], {});
-                    const merged = mergeSyncMeta(localMeta, cloudMeta);
-                    valToUpload = JSON.stringify(merged);
+                    valToUpload = JSON.stringify(mergeSyncMeta(localMeta, cloudMeta));
                     localStorage.setItem(localKey, valToUpload);
                 } else if (localKey === 'etis_notifications_history_v1' && !skipPreDownload && cloudPlainMap[cloudField]) {
                     valToUpload = mergeNotificationsHistory(valToUpload, cloudPlainMap[cloudField]);
@@ -312,7 +313,7 @@ export function uploadDataToCloud(skipPreDownload = false): Promise<boolean> {
                 if (valToUpload !== null) {
                     payload[cloudField] = await EtisCrypto.encryptWithKey(valToUpload, newAesKey);
                 }
-            }
+            }));
 
             const ok = await putCloudVault(vaultId, payload);
             if (ok) {
@@ -350,36 +351,34 @@ export function downloadDataFromCloud(customKey?: string): Promise<boolean> {
             let shouldPushHeartbeat = !rawData.sync_meta;
             let hasDirtyFields = Object.keys(dirtyMap).length > 0;
 
-            for (const [cloudField, localKey] of Object.entries(SYNC_KEYS_MAP)) {
-                if (!isSyncFieldEnabled(cloudField)) continue;
+            await Promise.all(Object.entries(SYNC_KEYS_MAP).map(async ([cloudField, localKey]) => {
+                if (!isSyncFieldEnabled(cloudField)) return;
 
                 const encVal = rawData[cloudField];
-                if (encVal && typeof encVal === 'string') {
-                    try {
-                        const decrypted = await EtisCrypto.decryptWithKey(encVal, aesKey);
+                if (!encVal || typeof encVal !== 'string') return;
+                try {
+                    const decrypted = await EtisCrypto.decryptWithKey(encVal, aesKey);
 
-                        if (localKey === 'etis_sync_meta') {
-                            const localMeta = safeParseJSON<SyncMeta>(localStorage.getItem(localKey), {});
-                            const cloudMeta = safeParseJSON<SyncMeta>(decrypted, {});
-                            const deviceId = localStorage.getItem('etis_device_id');
-                            const cloudDev = deviceId ? cloudMeta.devices?.[deviceId] : undefined;
-                            if (deviceId && (!cloudDev || Date.now() - (cloudDev.lastActive || 0) > HEARTBEAT_STALE_MS)) {
-                                shouldPushHeartbeat = true;
-                            }
-                            const merged = mergeSyncMeta(localMeta, cloudMeta);
-                            localStorage.setItem(localKey, JSON.stringify(merged));
-                        } else if (dirtyMap[cloudField]) {
-                            hasDirtyFields = true;
-                        } else if (localKey === 'etis_notifications_history_v1') {
-                            const mergedJson = mergeNotificationsHistory(localStorage.getItem(localKey), decrypted);
-                            localStorage.setItem(localKey, mergedJson);
-                            updateNotificationBadges(mergedJson);
-                        } else {
-                            localStorage.setItem(localKey, decrypted);
+                    if (localKey === 'etis_sync_meta') {
+                        const localMeta = safeParseJSON<SyncMeta>(localStorage.getItem(localKey), {});
+                        const cloudMeta = safeParseJSON<SyncMeta>(decrypted, {});
+                        const deviceId = localStorage.getItem('etis_device_id');
+                        const cloudDev = deviceId ? cloudMeta.devices?.[deviceId] : undefined;
+                        if (deviceId && (!cloudDev || Date.now() - (cloudDev.lastActive || 0) > HEARTBEAT_STALE_MS)) {
+                            shouldPushHeartbeat = true;
                         }
-                    } catch (err) {}
-                }
-            }
+                        localStorage.setItem(localKey, JSON.stringify(mergeSyncMeta(localMeta, cloudMeta)));
+                    } else if (dirtyMap[cloudField]) {
+                        hasDirtyFields = true;
+                    } else if (localKey === 'etis_notifications_history_v1') {
+                        const mergedJson = mergeNotificationsHistory(localStorage.getItem(localKey), decrypted);
+                        localStorage.setItem(localKey, mergedJson);
+                        updateNotificationBadges(mergedJson);
+                    } else {
+                        localStorage.setItem(localKey, decrypted);
+                    }
+                } catch (err) {}
+            }));
 
             localStorage.setItem('etis_last_sync_time', Date.now().toString());
             applySyncedRuntimeUpdates();

@@ -15,6 +15,11 @@ export const safeParseJSON = <T>(val: unknown, fallback: T): T => {
     }
 };
 
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
+const vaultIdCache = new Map<string, Promise<string>>();
+const writeTokenCache = new Map<string, Promise<string>>();
+
 // Модуль сквозного шифрования (AES-GCM, PBKDF2) и генерации мастер-ключа
 export const EtisCrypto = {
     // 1. Энтропия 125 бит (5 блоков по 5 символов: XXXXX-XXXXX-XXXXX-XXXXX-XXXXX)
@@ -31,11 +36,10 @@ export const EtisCrypto = {
 
     // 2. Разделение ключей через HKDF/PBKDF2 для исключения перебора по Vault ID
     async deriveKeyMaterial(masterKey: string, salt: string, info: string): Promise<ArrayBuffer> {
-        const enc = new TextEncoder();
         const cleanKey = masterKey.replace(/[^A-Z0-9]/g, '');
         const baseKey = await crypto.subtle.importKey(
             "raw",
-            enc.encode(cleanKey),
+            textEncoder.encode(cleanKey),
             { name: "PBKDF2" },
             false,
             ["deriveKey", "deriveBits"]
@@ -44,7 +48,7 @@ export const EtisCrypto = {
         return crypto.subtle.deriveBits(
             {
                 name: "PBKDF2",
-                salt: enc.encode(salt + "_" + info),
+                salt: textEncoder.encode(salt + "_" + info),
                 iterations: 150000,
                 hash: "SHA-256"
             },
@@ -53,25 +57,36 @@ export const EtisCrypto = {
         );
     },
 
-    // Публичный ID хранилища
-    async getCloudVaultId(masterKey: string): Promise<string> {
-        const bits = await this.deriveKeyMaterial(masterKey, "global_vault_domain", "id");
-        return Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('').substring(0, 24);
+    // Публичный ID хранилища (кэшируется в памяти по мастер-ключу)
+    getCloudVaultId(masterKey: string): Promise<string> {
+        const cleanKey = masterKey.replace(/[^A-Z0-9]/g, '');
+        let cached = vaultIdCache.get(cleanKey);
+        if (!cached) {
+            cached = this.deriveKeyMaterial(cleanKey, "global_vault_domain", "id")
+                .then(bits => Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, '0')).join('').substring(0, 24));
+            vaultIdCache.set(cleanKey, cached);
+        }
+        return cached;
     },
 
-    // Секретный токен для права на запись в Firebase
-    async getWriteToken(masterKey: string): Promise<string> {
-        const bits = await this.deriveKeyMaterial(masterKey, "global_write_guard", "token");
-        return uint8ToBase64(new Uint8Array(bits));
+    // Секретный токен для права на запись в Firebase (кэшируется в памяти по мастер-ключу)
+    getWriteToken(masterKey: string): Promise<string> {
+        const cleanKey = masterKey.replace(/[^A-Z0-9]/g, '');
+        let cached = writeTokenCache.get(cleanKey);
+        if (!cached) {
+            cached = this.deriveKeyMaterial(cleanKey, "global_write_guard", "token")
+                .then(bits => uint8ToBase64(new Uint8Array(bits)));
+            writeTokenCache.set(cleanKey, cached);
+        }
+        return cached;
     },
 
     // 3. Вывод ключа AES-GCM с ДИНАМИЧЕСКОЙ солью хранилища
     async deriveAesKey(masterKey: string, dynamicSaltBytes: Uint8Array): Promise<CryptoKey> {
-        const enc = new TextEncoder();
         const cleanKey = masterKey.replace(/[^A-Z0-9]/g, '');
         const keyMaterial = await crypto.subtle.importKey(
             "raw",
-            enc.encode(cleanKey),
+            textEncoder.encode(cleanKey),
             { name: "PBKDF2" },
             false,
             ["deriveKey"]
@@ -93,12 +108,10 @@ export const EtisCrypto = {
     // Шифрование данных готовым CryptoKey
     async encryptWithKey(plainText: string, key: CryptoKey): Promise<string> {
         const iv = crypto.getRandomValues(new Uint8Array(12));
-        const enc = new TextEncoder();
-
         const cipher = await crypto.subtle.encrypt(
             { name: "AES-GCM", iv },
             key,
-            enc.encode(plainText)
+            textEncoder.encode(plainText)
         );
 
         const combined = new Uint8Array(iv.length + cipher.byteLength);
@@ -117,16 +130,12 @@ export const EtisCrypto = {
     // Расшифровка готовым CryptoKey
     async decryptWithKey(cipherBase64: string, key: CryptoKey): Promise<string> {
         const combined = base64ToUint8(cipherBase64);
-
-        const iv = combined.slice(0, 12);
-        const data = combined.slice(12);
-
         const decrypted = await crypto.subtle.decrypt(
-            { name: "AES-GCM", iv },
+            { name: "AES-GCM", iv: combined.subarray(0, 12) as BufferSource },
             key,
-            data
+            combined.subarray(12) as BufferSource
         );
-        return new TextDecoder().decode(decrypted);
+        return textDecoder.decode(decrypted);
     },
 
     // Расшифровка с использованием соли хранилища

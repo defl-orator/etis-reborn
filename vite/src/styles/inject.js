@@ -2,15 +2,8 @@ import { styles } from './index.js';
 
 // Безопасное внедрение элементов
 export const safeAppend = (element) => {
-    if (document.head) {
-        document.head.appendChild(element);
-    } else {
-        document.documentElement.appendChild(element);
-    }
+    (document.head || document.documentElement).appendChild(element);
 };
-
-// Неблокирующее подключение шрифтов и иконок
-const fontLink = document.createElement('link');
 
 // Внедрение таблицы стилей скрипта в документ
 const injectStyles = (css) => {

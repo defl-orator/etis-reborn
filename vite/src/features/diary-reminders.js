@@ -1,10 +1,12 @@
+import { generalConfig } from '../core/config.ts';
 import { addNotificationToHistory } from './notifications.js';
 import { openDiaryModal } from '../modals/diary.js';
+import { safeParseJSON } from '../sync/crypto.ts';
 import { saveSyncData } from '../sync/data.js';
 
 // Проверка наступления напоминаний по активным дедлайнам дневника
 export function checkDiaryReminders() {
-    const tasks = JSON.parse(localStorage.getItem('etis_diary_tasks_v1') || '[]');
+    const tasks = safeParseJSON(localStorage.getItem('etis_diary_tasks_v1'), []);
     if (tasks.length === 0) return;
 
     const now = Date.now();
@@ -33,7 +35,7 @@ export function checkDiaryReminders() {
                 targetUrl: '#diary'
             });
 
-            if (window.showEtisPush) {
+            if (generalConfig.notificationsEnabled !== false && generalConfig.notificationsConfig?.diary !== false && window.showEtisPush) {
                 window.showEtisPush(
                     'Напоминание о дедлайне',
                     t.title,

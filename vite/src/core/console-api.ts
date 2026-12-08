@@ -15,12 +15,7 @@ export function consoleApiBoot(): void {
         window.location.reload();
     };
 
-    targetWindow.etisExitDemo = () => {
-        sessionStorage.removeItem('etis_demo_mode');
-        sessionStorage.removeItem('etis_demo_page');
-        sessionStorage.removeItem('etis_pure_demo_mode');
-        window.location.reload();
-    };
+    targetWindow.etisExitDemo = () => targetWindow.etisDemo(false);
 
     targetWindow.devBeta = (enable = true) => {
         try {

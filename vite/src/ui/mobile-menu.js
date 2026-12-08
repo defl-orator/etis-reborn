@@ -1,47 +1,31 @@
-// Возвращает имя иконки Material Icons по URL-адресу пункта меню
-export const getIconForHref = (href) => {
-    if (href === '#version-check') return 'system_update';
-    if (href === '#appearance') return 'palette';
-    if (href.includes('pure_demo')) return 'account_box';
-    if (href === '#report-bug') return 'bug_report';
-    if (href === '#settings') return 'settings';
-    if (href === '#profile') return 'account_circle';
-    if (href === '#guide') return 'auto_stories';
-    if (href === '#diary') return 'menu_book';
-    if (href.includes('tpr') || href.includes('theme')) return 'menu_book';
-    if (href.includes('fcl_choice')) return 'interests';
-    if (href.includes('ebl_choice')) return 'how_to_vote';
-    if (href.includes('teach_plan')) return 'school';
-    if (href.includes('timetable')) return 'calendar_month';
-    if (href.includes('schedule_detail')) return 'event_note';
-    if (href.includes('signs')) return 'bar_chart_4_bars';
-    if (href.includes('absence')) return 'auto_stories_off';
-    if (href.includes('stu_phs.show_slots')) return 'steps';
-    if (href.includes('orders')) return 'assignment';
-    if (href.includes('library')) return 'book_2';
-    if (href.includes('teachers')) return 'people';
-    if (href.includes('dis_stat') || href.includes('teacher_stats')) return 'insights';
-    if (href.includes('est_pkg.show_list')) return 'forum';
-    if (href.includes('group_tt') || href.includes('tt_pair')) return 'playlist_add_check';
-    if (href.includes('announces')) return 'record_voice_over';
-    if (href.includes('teacher_notes')) return 'mail';
-    if (href.includes('ses')) return 'account_balance';
-    if (href.includes('advice')) return 'lightbulb';
-    if (href.includes('electr')) return 'public';
-    if (href.includes('cert_pkg')) return 'description';
-    if (href.includes('contract_list')) return 'receipt';
-    if (href.includes('blank_forms')) return 'insert_drive_file';
-    if (href.includes('portfolio')) return 'folder_shared';
-    if (href.includes('about')) return 'info';
-    if (href.includes('term_test') || href.includes('estimate_')) return 'rate_review';
-    if (href.includes('special_est_list')) return 'poll';
-    if (href.includes('change_pass')) return 'vpn_key';
-    if (href.includes('change_email')) return 'alternate_email';
-    if (href.includes('change_pr_page')) return 'account_box';
-    if (href.includes('logout')) return 'exit_to_app';
-    
-    return 'widgets';
+const EXACT_HREF_ICONS = {
+    '#version-check': 'system_update',
+    '#appearance': 'palette',
+    '#report-bug': 'bug_report',
+    '#settings': 'settings',
+    '#profile': 'account_circle',
+    '#guide': 'auto_stories',
+    '#diary': 'menu_book',
 };
+
+const SUBSTR_HREF_ICONS = [
+    ['pure_demo', 'account_box'], ['tpr', 'menu_book'], ['theme', 'menu_book'],
+    ['fcl_choice', 'interests'], ['ebl_choice', 'how_to_vote'], ['teach_plan', 'school'],
+    ['timetable', 'calendar_month'], ['schedule_detail', 'event_note'], ['signs', 'bar_chart_4_bars'],
+    ['absence', 'auto_stories_off'], ['stu_phs.show_slots', 'steps'], ['orders', 'assignment'],
+    ['library', 'book_2'], ['teachers', 'people'], ['dis_stat', 'insights'],
+    ['teacher_stats', 'insights'], ['est_pkg.show_list', 'forum'], ['group_tt', 'playlist_add_check'],
+    ['tt_pair', 'playlist_add_check'], ['announces', 'record_voice_over'], ['teacher_notes', 'mail'],
+    ['ses', 'account_balance'], ['advice', 'lightbulb'], ['electr', 'public'],
+    ['cert_pkg', 'description'], ['contract_list', 'receipt'], ['blank_forms', 'insert_drive_file'],
+    ['portfolio', 'folder_shared'], ['about', 'info'], ['term_test', 'rate_review'],
+    ['estimate_', 'rate_review'], ['special_est_list', 'poll'], ['change_pass', 'vpn_key'],
+    ['change_email', 'alternate_email'], ['change_pr_page', 'account_box'], ['logout', 'exit_to_app'],
+];
+
+// Возвращает имя иконки Material Icons по URL-адресу пункта меню
+export const getIconForHref = (href) =>
+    EXACT_HREF_ICONS[href] || SUBSTR_HREF_ICONS.find(([p]) => href.includes(p))?.[1] || 'widgets';
 
 // Инициализирует нижний мобильный док и выдвижную боковую шторку
 export function initMobileMenu() {

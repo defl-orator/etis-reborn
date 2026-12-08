@@ -57,7 +57,20 @@ export function openSettingsModal(view = 'main') {
             title = 'Общие';
             contentHTML = `
                         <div class="ios-settings-group">
-                            
+                            <label>
+                                <div style="display:flex; flex-direction:column; gap:4px; padding-right: 15px;">
+                                    <span style="font-size:1.4rem; font-weight:600; color:var(--color-text-primary); line-height: 1.3;">Уведомления</span>
+                                    <span style="font-size:1.1rem; color:var(--color-text-secondary); line-height: 1.3;">Всплывающие уведомления о событиях и изменениях в ЕТИС</span>
+                                </div>
+                                <input type="checkbox" id="setting-notifications-enabled" class="tumbler-checkbox" ${generalConfig.notificationsEnabled !== false ? 'checked' : ''}>
+                            </label>
+                            <div class="ios-settings-row" id="notifications-settings-btn-wrapper" style="display:${generalConfig.notificationsEnabled !== false ? 'flex' : 'none'} !important;" data-target="notifications_settings">
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <span class="material-icons" style="color:var(--color-blue);">notifications_active</span>
+                                    <span style="font-size:1.4rem; font-weight:600; color:var(--color-text-primary);">Настроить уведомления</span>
+                                </div>
+                                <span class="material-icons chevron" style="color:var(--color-text-secondary);">chevron_right</span>
+                            </div>
                             <label>
                                 <div style="display:flex; flex-direction:column; gap:4px; padding-right: 15px;">
                                     <span style="font-size:1.4rem; font-weight:600; color:var(--color-text-primary); line-height: 1.3;">Генерация QR-кода</span>
@@ -86,6 +99,28 @@ export function openSettingsModal(view = 'main') {
                                 </div>
                                 <span class="material-icons chevron" style="color:var(--color-text-secondary);">chevron_right</span>
                             </div>
+                        </div>
+                    `;
+        } else if (currentView === 'notifications_settings') {
+            title = 'Настройка уведомлений';
+            backTarget = 'general';
+            const nCfg = generalConfig.notificationsConfig || {};
+            const makeNotifToggle = (id, label, desc, checked) => `
+                        <label>
+                            <div style="display:flex; flex-direction:column; gap:4px; padding-right: 15px;">
+                                <span style="font-size:1.4rem; font-weight:600; color:var(--color-text-primary); line-height: 1.3;">${label}</span>
+                                <span style="font-size:1.1rem; color:var(--color-text-secondary); line-height: 1.3;">${desc}</span>
+                            </div>
+                            <input type="checkbox" id="${id}" class="tumbler-checkbox notif-type-toggle" ${checked !== false ? 'checked' : ''}>
+                        </label>
+                    `;
+            contentHTML = `
+                        <div style="font-size: 1.2rem; color: var(--color-text-secondary); margin-bottom: 1.2rem; padding: 0 4px; line-height: 1.4;">Выберите, какие категории уведомлений отображать:</div>
+                        <div class="ios-settings-group">
+                            ${makeNotifToggle('notif-grades', 'Оценки и сессия', 'Новые баллы в семестре и выставленные оценки за сессию', nCfg.grades)}
+                            ${makeNotifToggle('notif-timetable', 'Изменения расписания', 'Добавление, отмена пар или смена аудитории и преподавателя', nCfg.timetable)}
+                            ${makeNotifToggle('notif-diary', 'Напоминания дневника', 'Уведомления о приближающихся дедлайнах по заданиям', nCfg.diary)}
+                            ${makeNotifToggle('notif-actions', 'Системные действия', 'Подтверждения копирования, добавления событий, отзывов и оффлайн-режима', nCfg.actions)}
                         </div>
                     `;
         } else if (currentView === 'quick_login_settings') {
@@ -202,13 +237,6 @@ export function openSettingsModal(view = 'main') {
                             </label>
                             <label>
                                 <div style="display:flex; flex-direction:column; gap:4px; padding-right: 15px;">
-                                    <span style="font-size:1.4rem; font-weight:600; color:var(--color-text-primary); line-height: 1.3;">Уведомления об изменениях</span>
-                                    <span style="font-size:1.1rem; color:var(--color-text-secondary); line-height: 1.3;">Push-уведомление, если расписание на неделю изменилось</span>
-                                </div>
-                                <input type="checkbox" id="setting-timetable-notifications" class="tumbler-checkbox" ${generalConfig.timetableNotifications !== false ? 'checked' : ''}>
-                            </label>
-                            <label>
-                                <div style="display:flex; flex-direction:column; gap:4px; padding-right: 15px;">
                                     <span style="font-size:1.4rem; font-weight:600; color:var(--color-text-primary); line-height: 1.3;">Показывать Воскресенье</span>
                                     <span style="font-size:1.1rem; color:var(--color-text-secondary); line-height: 1.3;">Добавляет 7-й день недели в конец списка</span>
                                 </div>
@@ -220,13 +248,6 @@ export function openSettingsModal(view = 'main') {
             title = 'Оценки';
             contentHTML = `
                         <div class="ios-settings-group">
-                            <label>
-                                <div style="display:flex; flex-direction:column; gap:4px; padding-right: 15px;">
-                                    <span style="font-size:1.4rem; font-weight:600; color:var(--color-text-primary); line-height: 1.3;">Уведомления</span>
-                                    <span style="font-size:1.1rem; color:var(--color-text-secondary); line-height: 1.3;">Всплывающие окна при изменении баллов</span>
-                                </div>
-                                <input type="checkbox" id="setting-grade-notifs" class="tumbler-checkbox" ${generalConfig.gradeNotifications !== false ? 'checked' : ''}>
-                            </label>
                             <label>
                                 <div style="display:flex; flex-direction:column; gap:4px; padding-right: 15px;">
                                     <span style="font-size:1.4rem; font-weight:600; color:var(--color-text-primary); line-height: 1.3;">Абсолютные баллы</span>
@@ -657,13 +678,13 @@ export function openSettingsModal(view = 'main') {
                             </div>
 
                             <div class="sidebar-tabs-container">
-                                <div class="settings-sidebar-btn ${currentView === 'general' ? 'active' : ''}" data-target="general">
+                                <div class="settings-sidebar-btn ${currentView === 'general' || currentView === 'quick_login_settings' || currentView === 'notifications_settings' ? 'active' : ''}" data-target="general">
                                     <span class="material-icons">settings</span><span class="sidebar-btn-text">Общие</span><span class="material-icons chevron">chevron_right</span>
                                 </div>
                                 <div class="settings-sidebar-btn ${currentView === 'timetable' ? 'active' : ''}" data-target="timetable">
                                     <span class="material-icons">calendar_today</span><span class="sidebar-btn-text">Расписание</span><span class="material-icons chevron">chevron_right</span>
                                 </div>
-                                <div class="settings-sidebar-btn ${currentView === 'grades' ? 'active' : ''}" data-target="grades">
+                                <div class="settings-sidebar-btn ${currentView === 'grades' || currentView === 'compact_grades_settings' ? 'active' : ''}" data-target="grades">
                                     <span class="material-icons">analytics</span><span class="sidebar-btn-text">Оценки</span><span class="material-icons chevron">chevron_right</span>
                                 </div>
                                 <div class="settings-sidebar-btn ${currentView === 'appearance' ? 'active' : ''}" data-target="appearance">
@@ -742,6 +763,39 @@ export function openSettingsModal(view = 'main') {
                     }
                 };
             }
+
+            const notifsToggle = modal.querySelector('#setting-notifications-enabled');
+            if (notifsToggle) {
+                notifsToggle.onchange = (e) => {
+                    generalConfig.notificationsEnabled = e.target.checked;
+                    saveGeneralConfig();
+                    const wrapper = modal.querySelector('#notifications-settings-btn-wrapper');
+                    if (wrapper) {
+                        wrapper.style.setProperty('display', e.target.checked ? 'flex' : 'none', 'important');
+                    }
+                };
+            }
+
+        } else if (currentView === 'notifications_settings') {
+            modal.querySelectorAll('.notif-type-toggle').forEach(checkbox => {
+                checkbox.onchange = (e) => {
+                    if (!generalConfig.notificationsConfig) {
+                        generalConfig.notificationsConfig = { grades: true, timetable: true, diary: true, actions: true };
+                    }
+                    const id = e.target.id;
+                    if (id === 'notif-grades') {
+                        generalConfig.notificationsConfig.grades = e.target.checked;
+                        generalConfig.gradeNotifications = e.target.checked;
+                    }
+                    if (id === 'notif-timetable') {
+                        generalConfig.notificationsConfig.timetable = e.target.checked;
+                        generalConfig.timetableNotifications = e.target.checked;
+                    }
+                    if (id === 'notif-diary') generalConfig.notificationsConfig.diary = e.target.checked;
+                    if (id === 'notif-actions') generalConfig.notificationsConfig.actions = e.target.checked;
+                    saveGeneralConfig();
+                };
+            });
 
         } else if (currentView === 'quick_login_settings') {
             // Читает сохранённые аккаунты быстрого входа из хранилища расширения
@@ -918,20 +972,12 @@ export function openSettingsModal(view = 'main') {
                 saveGeneralConfig();
                 updateLiveTimetable();
             };
-            modal.querySelector('#setting-timetable-notifications').onchange = (e) => {
-                generalConfig.timetableNotifications = e.target.checked;
-                saveGeneralConfig();
-            };
             modal.querySelector('#setting-show-sunday').onchange = (e) => {
                 generalConfig.showSunday = e.target.checked;
                 saveGeneralConfig();
                 requiresReloadOnClose = true;
             };
         } else if (currentView === 'grades') {
-            modal.querySelector('#setting-grade-notifs').onchange = (e) => {
-                generalConfig.gradeNotifications = e.target.checked;
-                saveGeneralConfig();
-            };
             modal.querySelector('#setting-abs-scores').onchange = (e) => {
                 generalConfig.absoluteScores = e.target.checked;
                 saveGeneralConfig();
@@ -1128,6 +1174,7 @@ export function openSettingsModal(view = 'main') {
                     
                     // Включаем временный предпросмотр светлой темы
                     document.documentElement.setAttribute('theme', 'light');
+                    applyAccentColor();
                     
                     syncTogglesWithActiveTheme();
                     updateColorGridSelection(grid, config);
@@ -1143,6 +1190,7 @@ export function openSettingsModal(view = 'main') {
                     // Включаем корректную тему предпросмотра (night или dark)
                     const actualDarkTheme = localStorage.getItem('etis_theme_dark_variant') === 'night' ? 'night' : 'dark';
                     document.documentElement.setAttribute('theme', actualDarkTheme);
+                    applyAccentColor();
                     
                     syncTogglesWithActiveTheme();
                     updateColorGridSelection(grid, config);

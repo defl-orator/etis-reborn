@@ -30,8 +30,14 @@ export function updateLiveTimetable() {
     const currentDay = now.getDay();
     const currentTime = now.getHours() * 60 + now.getMinutes();
 
-    const daysMap =["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
+    const daysMap = ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
     const todayName = daysMap[currentDay];
+
+    let importantPairs = [];
+    try {
+        importantPairs = JSON.parse(localStorage.getItem('etis_important_pairs_v1') || '[]');
+    } catch (e) {}
+    let importantPairsChanged = false;
 
     document.querySelectorAll('.day').forEach(dayBlock => {
         const dayHeaderName = dayBlock.querySelector('.day-name');
@@ -126,10 +132,9 @@ export function updateLiveTimetable() {
                             const teacherEl = row.querySelector('.pair_teacher a');
                             if (teacherEl) pairId += `_${teacherEl.textContent.trim()}`;
                         }
-                        let imp = JSON.parse(localStorage.getItem('etis_important_pairs_v1') || '[]');
-                        if (imp.includes(pairId)) {
-                            imp = imp.filter(id => id !== pairId);
-                            saveSyncData('etis_important_pairs_v1', JSON.stringify(imp));
+                        if (importantPairs.includes(pairId)) {
+                            importantPairs = importantPairs.filter(id => id !== pairId);
+                            importantPairsChanged = true;
 
                             row.classList.remove('is-important');
                             const impBtn = numTd.querySelector('.pair-important-btn');
@@ -219,4 +224,8 @@ export function updateLiveTimetable() {
             targetEl.after(dayDot);
         }
     });
+
+    if (importantPairsChanged) {
+        saveSyncData('etis_important_pairs_v1', JSON.stringify(importantPairs));
+    }
 }

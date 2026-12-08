@@ -30,6 +30,13 @@ export interface CompactGradesConfig {
     showTeacher: boolean;
 }
 
+export interface NotificationsConfig {
+    grades: boolean;
+    timetable: boolean;
+    diary: boolean;
+    actions: boolean;
+}
+
 export interface GeneralConfig {
     dimPastPairs: boolean;
     shortAudFormat: boolean;
@@ -38,6 +45,8 @@ export interface GeneralConfig {
     showSunday: boolean;
     absoluteScores: boolean;
     compactGrades: boolean;
+    notificationsEnabled: boolean;
+    notificationsConfig: NotificationsConfig;
     gradeNotifications: boolean;
     timetableNotifications: boolean;
     watermark: boolean;

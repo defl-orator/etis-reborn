@@ -1,3 +1,4 @@
+import { generalConfig } from '../core/config.ts';
 import { addNotificationToHistory } from './notifications.js';
 
 // Корневой контейнер для всплывающих push-уведомлений
@@ -15,6 +16,9 @@ export function setupPushContainer() {
 
 // Отображение всплывающего push-уведомления с опциональным сохранением в историю
 export const showPush = (title, subject, body, type = 'info', icon = 'notifications', onClick = null, targetUrl = null, saveToHistory = true) => {
+    if (generalConfig.notificationsEnabled === false) return;
+    if (!saveToHistory && title !== 'Напоминание о дедлайне' && generalConfig.notificationsConfig?.actions === false) return;
+
     if (saveToHistory && title !== 'Напоминание создано' && icon !== 'alarm_on') {
         try {
             addNotificationToHistory({ title, subject, body, type, icon, targetUrl });

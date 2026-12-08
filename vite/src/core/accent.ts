@@ -126,6 +126,8 @@ export function applyAccentColor(): void {
         styleEl = document.createElement('style');
         styleEl.id = 'etis-dynamic-accent';
         (document.head || document.documentElement).appendChild(styleEl);
+    } else if (document.head && document.head.lastElementChild !== styleEl) {
+        document.head.appendChild(styleEl);
     }
 
     const glassBackdropCSS = eff.isGlass ? `
@@ -149,16 +151,14 @@ export function applyAccentColor(): void {
         .sidebar-folder.is-open .sidebar-folder-content li.active > a,
         .span3 .sidebar-folder-header.active-header,
         .sidebar-folder-header.active-header,
-        .span3 .sidebar-folder:not(.is-open) .sidebar-folder-header.active-header,
-        .sidebar-folder:not(.is-open) .sidebar-folder-header.active-header,
-        .sidebar-collapsible-sections .sidebar-folder-header.active-header,
         .analytics-modal .settings-sidebar-btn.active,
-        #etis-settings-modal .settings-sidebar-btn.active,
         .settings-sidebar-btn.active,
-        .mobile-dock-item.active,
         button.mobile-dock-item.active,
+        .mobile-dock-item.active,
         button.sync-tab.active,
         .sync-tab.active,
+        #accent-preview-box .etis-preview-active-element,
+        .etis-preview-active-element,
         #sbmt,
         .button_gray button,
         .answer-btn-custom:not(.clear-note-btn):not(.clear-cp-note-btn):not([style*="background: var(--color-red)"]):not([style*="background:rgba"]):not([style*="background: rgba"]):not(#export-share-btn):not(.reset-edit-btn):not(#t-edit-cancel-btn):not(#cancel-task-edit-btn),
@@ -175,30 +175,14 @@ export function applyAccentColor(): void {
         .submenu b,
         .term-semesters-capsule b,
         .plan-submenu-track b,
-        .weeks .week.current *,
-        .span3 li.active > a *,
-        .sidebar-folder-header.active-header *,
-        .sync-tab.active * {
+        :is(.weeks .week.current, .span3 li.active > a, .sidebar-folder-header.active-header, .sync-tab.active, .etis-preview-active-element) * {
             font-weight: 800 !important;
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
         }
 
         /* Иконки внутри активных элементов */
-        .weeks .week.current .material-icons,
-        .span3 li.active > a .material-icons,
-        .sidebar-folder-header.active-header .material-icons,
-        .settings-sidebar-btn.active .material-icons,
-        .mobile-dock-item.active .material-icons,
-        .answer-btn-custom .material-icons,
-        .sync-tab.active .material-icons,
-        .weeks .week.current .ph,
-        .span3 li.active > a .ph,
-        .sidebar-folder-header.active-header .ph,
-        .settings-sidebar-btn.active .ph,
-        .mobile-dock-item.active .ph,
-        .answer-btn-custom .ph,
-        .sync-tab.active .ph {
+        :is(.weeks .week.current, .span3 li.active > a, .sidebar-folder-header.active-header, .settings-sidebar-btn.active, .mobile-dock-item.active, .answer-btn-custom, .sync-tab.active, .etis-preview-active-element) :is(.material-icons, .ph) {
             color: #ffffff !important;
             -webkit-text-fill-color: #ffffff !important;
         }

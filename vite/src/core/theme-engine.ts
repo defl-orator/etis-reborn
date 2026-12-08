@@ -2,9 +2,23 @@ import { applyAccentColor } from './accent';
 import { safeAppend } from '../styles/inject.js';
 import { ActiveTheme, DarkVariant, ThemeMode } from '../types/index.js';
 
-// Таймер расписания тем и слушатель системной цветовой схемы
+// Таймер расписания тем, слушатель системной схемы и кэш цвета статус-бара
 let scheduleTimer: number | null = null;
 let mediaQueryList: MediaQueryList | null = null;
+let lastNavColor = '';
+
+// Возвращает границы расписания тем и текущее время в минутах от начала суток
+function getScheduleBounds(now = new Date()): { curMins: number; startMins: number; endMins: number } {
+    const parseMins = (hhmm: string) => {
+        const [h, m] = hhmm.split(':').map(Number);
+        return h * 60 + m;
+    };
+    return {
+        curMins: now.getHours() * 60 + now.getMinutes(),
+        startMins: parseMins(localStorage.getItem('etis_theme_schedule_start') || '21:00'),
+        endMins: parseMins(localStorage.getItem('etis_theme_schedule_end') || '07:00')
+    };
+}
 
 // Вычисляет активную тему с учётом режима (система, расписание, ручной выбор) и варианта OLED
 export function getCalculatedTheme(): ActiveTheme {
@@ -19,36 +33,26 @@ export function getCalculatedTheme(): ActiveTheme {
     const darkVariant = (localStorage.getItem('etis_theme_dark_variant') || 'dark') as DarkVariant;
 
     if (mode === 'system') {
-        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
         return prefersDark ? darkVariant : 'light';
-    } else if (mode === 'schedule') {
-        const start = localStorage.getItem('etis_theme_schedule_start') || '21:00';
-        const end = localStorage.getItem('etis_theme_schedule_end') || '07:00';
-        const now = new Date();
-        const curMins = now.getHours() * 60 + now.getMinutes();
-
-        const [sH, sM] = start.split(':').map(Number);
-        const [eH, eM] = end.split(':').map(Number);
-        const startMins = sH * 60 + sM;
-        const endMins = eH * 60 + eM;
-
-        let isDarkTime = false;
-        if (startMins > endMins) {
-            isDarkTime = (curMins >= startMins || curMins < endMins);
-        } else {
-            isDarkTime = (curMins >= startMins && curMins < endMins);
-        }
-        return isDarkTime ? darkVariant : 'light';
-    } else {
-        const currentSaved = localStorage.getItem('theme') || 'light';
-        return (currentSaved === 'light') ? 'light' : darkVariant;
     }
+    if (mode === 'schedule') {
+        const { curMins, startMins, endMins } = getScheduleBounds();
+        const isDarkTime = startMins > endMins
+            ? (curMins >= startMins || curMins < endMins)
+            : (curMins >= startMins && curMins < endMins);
+        return isDarkTime ? darkVariant : 'light';
+    }
+    const currentSaved = localStorage.getItem('theme') || 'light';
+    return (currentSaved === 'light') ? 'light' : darkVariant;
 }
 
 // Обновляет цвет системной панели браузера (meta theme-color) под текущую тему
 export function updateBrowserNavColor(): void {
     const theme = document.documentElement.getAttribute('theme');
     const color = (theme === 'night') ? '#000000' : (theme === 'dark' ? '#16181A' : '#F2F2F6');
+    if (color === lastNavColor) return;
+    lastNavColor = color;
     let metaTheme = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
     if (!metaTheme) {
         metaTheme = document.createElement('meta');
@@ -98,15 +102,8 @@ function planNextScheduleCheck(): void {
     const mode = (localStorage.getItem('etis_theme_mode') || 'system') as ThemeMode;
     if (mode !== 'schedule') return;
 
-    const start = localStorage.getItem('etis_theme_schedule_start') || '21:00';
-    const end = localStorage.getItem('etis_theme_schedule_end') || '07:00';
     const now = new Date();
-    const curMins = now.getHours() * 60 + now.getMinutes();
-
-    const [sH, sM] = start.split(':').map(Number);
-    const [eH, eM] = end.split(':').map(Number);
-    const startMins = sH * 60 + sM;
-    const endMins = eH * 60 + eM;
+    const { curMins, startMins, endMins } = getScheduleBounds(now);
 
     let nextTargetMins: number;
     const tMin = Math.min(startMins, endMins);

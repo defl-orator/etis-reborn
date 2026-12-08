@@ -59,7 +59,7 @@ export function initAutoUpdateCheck(forceRelease = false): void {
 
                 if (verMatch) {
                     const remoteVer = verMatch[1].trim();
-                    const currentVer = typeof GM_info !== 'undefined' ? GM_info.script.version : '3.03';
+                    const currentVer = typeof GM_info !== 'undefined' ? GM_info.script.version : '3.04';
 
                     updateState.remoteVer = remoteVer;
                     updateState.remoteLog = logMatch ? logMatch[1].trim() : '';

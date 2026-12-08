@@ -1,0 +1,255 @@
+/* --- СТРАНИЦЫ АККАУНТА: ПАРОЛЬ, EMAIL, ЛИЧНЫЕ ЗАПИСИ --- */
+/* Полноширинные карточки форм пароля и email */
+form.form.account-form-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 0 2rem 0 !important;
+    padding: 2.4rem !important;
+    background: var(--color-card) !important;
+    border-radius: var(--radius-large) !important;
+    box-shadow: var(--shadow-main) !important;
+    border: 1px solid var(--color-table-border) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1.6rem !important;
+    box-sizing: border-box !important;
+}
+.account-form-title {
+    display: flex !important;
+    align-items: center !important;
+    gap: 1rem !important;
+    margin: 0 0 0.4rem 0 !important;
+    font-size: 1.9rem !important;
+    font-weight: 800 !important;
+    color: var(--color-text-primary) !important;
+    text-align: left !important;
+}
+.account-form-title .material-icons {
+    color: var(--color-accent) !important;
+    font-size: 2.4rem !important;
+}
+.account-form-field {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.6rem !important;
+    width: 100% !important;
+}
+.account-form-label {
+    font-size: 1.3rem !important;
+    font-weight: 600 !important;
+    color: var(--color-text-secondary) !important;
+    margin: 0 !important;
+}
+form.account-form-card input.account-form-input {
+    width: 100% !important;
+    padding: 1.3rem 1.6rem !important;
+    margin: 0 !important;
+    background: var(--color-input) !important;
+    color: var(--color-text-primary) !important;
+    border: 1px solid var(--color-table-border) !important;
+    border-radius: var(--radius-small) !important;
+    box-shadow: none !important;
+    font-size: 1.45rem !important;
+    font-weight: 500 !important;
+    transition: border-color 0.2s ease, background-color 0.2s ease !important;
+    box-sizing: border-box !important;
+}
+form.account-form-card input.account-form-input:focus {
+    border-color: var(--color-accent) !important;
+    background: var(--color-input-highlight) !important;
+    box-shadow: 0 0 0 3px var(--color-accent-active) !important;
+    outline: none !important;
+}
+.account-form-submit-wrap {
+    width: 100% !important;
+    align-self: stretch !important;
+    margin-top: 0.6rem !important;
+    padding: 0 !important;
+}
+form.account-form-card .account-form-submit-btn {
+    width: 100% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.8rem !important;
+    padding: 1.4rem 2.4rem !important;
+    border-radius: 50px !important;
+    font-size: 1.45rem !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    transition: transform 0.15s ease, opacity 0.2s ease !important;
+}
+form.account-form-card .account-form-submit-btn:hover {
+    opacity: 0.92 !important;
+    transform: translateY(-1px) !important;
+}
+form.account-form-card .account-form-submit-btn:active {
+    transform: scale(0.985) !important;
+}
+form.account-form-card .account-form-submit-btn .material-icons {
+    font-size: 1.9rem !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Информационный блок под формой email */
+.account-info-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    background: var(--color-card) !important;
+    border: 1px solid var(--color-table-border) !important;
+    border-radius: var(--radius-large) !important;
+    box-shadow: var(--shadow-main) !important;
+    padding: 2rem 2.4rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1rem !important;
+    font-size: 1.35rem !important;
+    line-height: 1.55 !important;
+    color: var(--color-text-secondary) !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+}
+.account-info-card b {
+    color: var(--color-text-primary) !important;
+}
+.account-info-card ul {
+    margin: 0.6rem 0 0 0 !important;
+    padding-left: 2rem !important;
+    list-style: disc !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.4rem !important;
+    text-align: left !important;
+}
+.account-info-card li {
+    text-align: left !important;
+}
+.account-info-card li::marker {
+    color: var(--color-accent) !important;
+}
+
+/* Страница смены личной записи */
+.change-pr-table-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    border: 1px solid var(--color-table-border) !important;
+}
+.span9 .wide-table-wrapper table.change-pr-table {
+    width: 100% !important;
+    min-width: 680px !important;
+    margin-bottom: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+.span9 .wide-table-wrapper table.change-pr-table th,
+.span9 .wide-table-wrapper table.change-pr-table td {
+    padding: 1.4rem 1.6rem !important;
+    vertical-align: middle !important;
+    white-space: normal !important;
+}
+.span9 .wide-table-wrapper table.change-pr-table th:first-child,
+.span9 .wide-table-wrapper table.change-pr-table td:first-child {
+    min-width: 90px !important;
+    width: 100px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+.span9 .wide-table-wrapper table.change-pr-table th:nth-child(2),
+.span9 .wide-table-wrapper table.change-pr-table td.change-pr-specialty,
+.span9 .wide-table-wrapper table.change-pr-table th:nth-child(3),
+.span9 .wide-table-wrapper table.change-pr-table td.change-pr-faculty {
+    text-align: left !important;
+    min-width: 170px !important;
+}
+.span9 .wide-table-wrapper table.change-pr-table td.change-pr-specialty {
+    font-weight: 700 !important;
+    color: var(--color-text-primary) !important;
+}
+.span9 .wide-table-wrapper table.change-pr-table td.change-pr-faculty {
+    color: var(--color-text-secondary) !important;
+}
+.change-pr-year {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0.4rem 1rem !important;
+    border-radius: 50px !important;
+    background: var(--color-highlight) !important;
+    font-weight: 800 !important;
+    font-size: 1.3rem !important;
+    color: var(--color-text-primary) !important;
+}
+.change-pr-status {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0.4rem 1.1rem !important;
+    border-radius: 50px !important;
+    font-size: 1.2rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+}
+.change-pr-status.is-active {
+    background: rgba(52, 199, 89, 0.14) !important;
+    color: var(--color-green) !important;
+}
+.change-pr-status.is-archived {
+    background: var(--color-highlight) !important;
+    color: var(--color-text-secondary) !important;
+}
+.change-pr-select-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.5rem !important;
+    padding: 0.7rem 1.4rem !important;
+    border-radius: 50px !important;
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
+    transition: transform 0.15s ease, opacity 0.2s ease !important;
+}
+.change-pr-select-btn:hover {
+    opacity: 0.9 !important;
+    transform: translateY(-1px) !important;
+}
+.change-pr-select-btn .material-icons {
+    font-size: 1.6rem !important;
+}
+.change-pr-selected-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.5rem !important;
+    padding: 0.6rem 1.2rem !important;
+    border-radius: 50px !important;
+    background: rgba(52, 199, 89, 0.14) !important;
+    color: var(--color-green) !important;
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+}
+.change-pr-selected-badge .material-icons {
+    font-size: 1.6rem !important;
+    color: var(--color-green) !important;
+}
+
+/* Выравнивание нижнего разделителя у кнопки «Настроить уведомления» */
+.ios-settings-group > #notifications-settings-btn-wrapper::after,
+#notifications-settings-btn-wrapper::after {
+    left: 1.6rem !important;
+}
+
+@media (max-width: 960px) {
+    form.form.account-form-card {
+        padding: 1.8rem !important;
+    }
+    .account-info-card {
+        padding: 1.6rem 1.8rem !important;
+    }
+}

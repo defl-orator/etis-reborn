@@ -36,7 +36,7 @@ export const ICON_MAP = {
     save: 'floppy-disk', cancel: 'x-circle',
     attach_file: 'paperclip', description: 'file-text', article: 'article',
     insert_drive_file: 'file', upload_file: 'file-arrow-up', picture_as_pdf: 'file-pdf',
-    table_chart: 'table', track_changes: 'target',
+    table_chart: 'table', view_column: 'columns', track_changes: 'target',
 
     // Облако и синхронизация
     ios_share: 'export', share: 'share-network', download: 'download-simple',

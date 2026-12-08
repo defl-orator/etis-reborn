@@ -172,7 +172,7 @@ export function renderTimetablePage() {
     };
     setTimeout(saveWeekToHistory, 500);
 
-    // Кэширует расписание текущей недели для поиска будущих занятий при переносе заметок.
+    // Кэширует расписание текущей недели и проверяет изменения за один проход по DOM.
     function cacheCurrentWeekSchedule() {
         const currentWeekEl = document.querySelector('.weeks .week.current');
         if (!currentWeekEl) return;
@@ -180,33 +180,34 @@ export function renderTimetablePage() {
         if (isNaN(weekNum)) return;
 
         const weekSchedule = [];
-        const subjectTeachersMap = {};
-        try {
-            const savedTeachers = JSON.parse(localStorage.getItem('etis_subject_teachers_v1') || '{}');
-            if (savedTeachers && typeof savedTeachers === 'object') {
-                Object.assign(subjectTeachersMap, savedTeachers);
-            }
-        } catch (e) {}
+        const currPairs = [];
+        const subjectTeachersMap = safeParseJSON(localStorage.getItem('etis_subject_teachers_v1'), {});
+        const cleanTeacherStr = (s) => (s || '')
+            .replace(/[\u200B-\u200D\uFEFF]/g, '')
+            .replace(/оценить|занятие/gi, '')
+            .replace(/\s+/g, ' ')
+            .trim();
 
         document.querySelectorAll('.span9 .day').forEach(day => {
-            const dayName = day.getAttribute('data-orig-day-name') || day.querySelector('.day-name')?.textContent.trim() || '';
-            const dayDateStr = day.getAttribute('data-orig-date') || day.querySelector('.day-date')?.textContent.trim() || '';
+            const h3Text = day.querySelector('h3')?.textContent.trim() || '';
+            const dayName = day.getAttribute('data-orig-day-name') || day.querySelector('.day-name')?.textContent.trim() || h3Text.split(',')[0]?.trim() || '';
+            const dayDateStr = day.getAttribute('data-orig-date') || day.querySelector('.day-date')?.textContent.trim() || h3Text.split(',')[1]?.trim() || '';
 
             day.querySelectorAll('.timetable-grid tr:not(.timetable-gap-row):not(.custom-no-pairs)').forEach(row => {
                 const dis = row.querySelector('.pair_info .dis');
                 if (!dis) return;
-                let cleanSubj = (dis.querySelector('a') || dis).cloneNode(true);
+                const cleanSubj = (dis.querySelector('a') || dis).cloneNode(true);
                 cleanSubj.querySelectorAll('.material-icons, .note-btn-wrapper, .delete-custom-pair-btn').forEach(el => el.remove());
-                const subjText = cleanSubj.textContent.trim();
-                if (!subjText || subjText.toLowerCase().includes('выходной')) return;
+                const subjText = cleanSubj.textContent.replace(/\s+/g, ' ').trim();
+                const subjLower = subjText.toLowerCase();
+                if (!subjText || subjLower.includes('выходной')) return;
 
-                if (!row.classList.contains('docx-consultation-row') && !row.classList.contains('consultation-row') && !row.classList.contains('external-event-row')) {
-                    const cleanTeacherStr = (s) => (s || '')
-                        .replace(/[\u200B-\u200D\uFEFF]/g, '')
-                        .replace(/оценить|занятие/gi, '')
-                        .replace(/\s+/g, ' ')
-                        .trim();
-                    let teacherName = extractCleanTeacher(row);
+                const isOfficial = !row.classList.contains('custom-pair-row') && !row.classList.contains('docx-consultation-row') && !row.classList.contains('external-event-row');
+                const isRegularPair = isOfficial && !row.classList.contains('consultation-row');
+
+                let teacherName = '';
+                if (isRegularPair || (isOfficial && !pageCtx.isDemoActive)) {
+                    teacherName = isRegularPair ? extractCleanTeacher(row) : '';
                     if (!teacherName) {
                         const teacherEl = row.querySelector('.teacher a:not(.eval), .pair_teacher a:not(.eval), .teacher');
                         if (teacherEl) {
@@ -216,153 +217,122 @@ export function renderTimetablePage() {
                         }
                     }
                     teacherName = cleanTeacherStr(teacherName);
-                    if (teacherName) {
-                        const typeMatch = subjText.match(/\(([^)]+)\)\s*$/);
-                        const badgeType = row.querySelector('.pair-type-badge')?.textContent.trim().toLowerCase() || '';
-                        let pairType = (typeMatch ? typeMatch[1] : badgeType).trim().toLowerCase();
-                        if (pairType === 'прак') pairType = 'практ';
-                        if (pairType === 'экз') pairType = 'экзамен';
-                        if (pairType === 'зач') pairType = 'зачет';
-
-                        const subjKey = subjText
-                            .replace(/\s*\((?:лек|практ|прак|лаб|сем|конс|экз|зач|диф\.?\s*зач|к\/р)[^)]*\)\s*$/i, '')
-                            .replace(/\s+/g, ' ')
-                            .trim()
-                            .toLowerCase();
-
-                        const rawList = Array.isArray(subjectTeachersMap[subjKey]) ? subjectTeachersMap[subjKey] : [];
-                        const mergedMap = new Map();
-                        rawList.forEach(item => {
-                            const rawName = typeof item === 'string' ? item : item?.name;
-                            const name = cleanTeacherStr(rawName);
-                            if (!name) return;
-                            const types = Array.isArray(item?.types) ? item.types : [];
-                            if (!mergedMap.has(name)) mergedMap.set(name, new Set());
-                            types.forEach(t => { if (t) mergedMap.get(name).add(t); });
-                        });
-                        if (!mergedMap.has(teacherName)) mergedMap.set(teacherName, new Set());
-                        if (pairType) mergedMap.get(teacherName).add(pairType);
-                        subjectTeachersMap[subjKey] = Array.from(mergedMap.entries()).map(([name, typesSet]) => ({
-                            name,
-                            types: Array.from(typesSet)
-                        }));
-                    }
                 }
 
-                const timeStr = row.querySelector('.eval')?.textContent.match(/\d{1,2}:\d{2}/)?.[0] || '08:00';
+                if (isRegularPair && teacherName) {
+                    const typeMatch = subjText.match(/\(([^)]+)\)\s*$/);
+                    const badgeType = row.querySelector('.pair-type-badge')?.textContent.trim().toLowerCase() || '';
+                    let pairType = (typeMatch ? typeMatch[1] : badgeType).trim().toLowerCase();
+                    if (pairType === 'прак') pairType = 'практ';
+                    if (pairType === 'экз') pairType = 'экзамен';
+                    if (pairType === 'зач') pairType = 'зачет';
+
+                    const subjKey = subjText
+                        .replace(/\s*\((?:лек|практ|прак|лаб|сем|конс|экз|зач|диф\.?\s*зач|к\/р)[^)]*\)\s*$/i, '')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                        .toLowerCase();
+
+                    const rawList = Array.isArray(subjectTeachersMap[subjKey]) ? subjectTeachersMap[subjKey] : [];
+                    const mergedMap = new Map();
+                    rawList.forEach(item => {
+                        const name = cleanTeacherStr(typeof item === 'string' ? item : item?.name);
+                        if (!name) return;
+                        if (!mergedMap.has(name)) mergedMap.set(name, new Set());
+                        (Array.isArray(item?.types) ? item.types : []).forEach(t => { if (t) mergedMap.get(name).add(t); });
+                    });
+                    if (!mergedMap.has(teacherName)) mergedMap.set(teacherName, new Set());
+                    if (pairType) mergedMap.get(teacherName).add(pairType);
+                    subjectTeachersMap[subjKey] = Array.from(mergedMap.entries()).map(([name, typesSet]) => ({
+                        name,
+                        types: Array.from(typesSet)
+                    }));
+                }
+
+                const matchedTime = row.querySelector('.eval')?.textContent.match(/\d{1,2}:\d{2}/)?.[0] || '';
                 const numTd = row.querySelector('.pair_num');
                 let rNum = "";
                 if (numTd) {
                     Array.from(numTd.childNodes).forEach(n => {
                         if (n.nodeType === Node.TEXT_NODE && /пара/i.test(n.nodeValue)) rNum = n.nodeValue.trim();
                     });
+                    if (!rNum) rNum = numTd.textContent.trim().split(' ')[0] + ' пара';
                 }
-                if (!rNum && numTd) rNum = numTd.textContent.trim().split(' ')[0] + ' пара';
 
-                weekSchedule.push({ dayName, dayDateStr, subject: subjText, startTime: timeStr, rNum });
+                weekSchedule.push({ dayName, dayDateStr, subject: subjText, startTime: matchedTime || '08:00', rNum });
+
+                if (!pageCtx.isDemoActive && isOfficial && !subjLower.includes('0 пар')) {
+                    const aud = row.querySelector('.pair_info .aud')?.textContent.replace(/\s+/g, ' ').trim() || '';
+                    currPairs.push({
+                        key: `${dayDateStr || dayName}|${matchedTime}|${subjText}`,
+                        dayName,
+                        startTime: matchedTime,
+                        subject: subjText,
+                        aud,
+                        teacher: teacherName
+                    });
+                }
             });
         });
 
         if (weekSchedule.length > 0) {
             try {
-                let allCached = JSON.parse(localStorage.getItem('etis_cached_weeks_schedule_v1') || '{}');
+                const allCached = safeParseJSON(localStorage.getItem('etis_cached_weeks_schedule_v1'), {});
                 allCached[weekNum] = weekSchedule;
                 localStorage.setItem('etis_cached_weeks_schedule_v1', JSON.stringify(allCached));
                 localStorage.setItem('etis_subject_teachers_v1', JSON.stringify(subjectTeachersMap));
             } catch (e) {}
         }
 
-        checkTimetableChanges(weekNum);
-    }
+        if (!pageCtx.isDemoActive) {
+            try {
+                const snapKey = 'etis_timetable_snapshot_v1';
+                const allSnaps = safeParseJSON(localStorage.getItem(snapKey), {});
+                const prevPairs = allSnaps[weekNum];
 
-    // Сравнивает текущее расписание недели с сохранённым снимком и отправляет уведомление при изменениях
-    function checkTimetableChanges(weekNum) {
-        if (pageCtx.isDemoActive || !weekNum) return;
+                if (Array.isArray(prevPairs)) {
+                    const prevMap = new Map(prevPairs.map(p => [p.key, p]));
+                    const currMap = new Map(currPairs.map(p => [p.key, p]));
+                    const changes = [];
 
-        const currPairs = [];
-        document.querySelectorAll('.span9 .day').forEach(day => {
-            const h3Text = day.querySelector('h3')?.textContent.trim() || '';
-            const dayName = day.getAttribute('data-orig-day-name') || h3Text.split(',')[0]?.trim() || '';
-            const dayDate = day.getAttribute('data-orig-date') || h3Text.split(',')[1]?.trim() || '';
-
-            day.querySelectorAll('.timetable-grid tr:not(.timetable-gap-row):not(.custom-no-pairs):not(.custom-pair-row):not(.docx-consultation-row):not(.external-event-row)').forEach(row => {
-                const dis = row.querySelector('.pair_info .dis');
-                if (!dis) return;
-                const cleanSubj = (dis.querySelector('a') || dis).cloneNode(true);
-                cleanSubj.querySelectorAll('.material-icons, .note-btn-wrapper, .delete-custom-pair-btn').forEach(el => el.remove());
-                const subject = cleanSubj.textContent.replace(/\s+/g, ' ').trim();
-                if (!subject || subject.toLowerCase().includes('выходной') || subject.toLowerCase().includes('0 пар')) return;
-
-                const startTime = row.querySelector('.eval')?.textContent.match(/\d{1,2}:\d{2}/)?.[0] || '';
-                const aud = row.querySelector('.pair_info .aud')?.textContent.replace(/\s+/g, ' ').trim() || '';
-                const teacherEl = row.querySelector('.teacher a:not(.eval), .pair_teacher a:not(.eval), .teacher');
-                let teacher = '';
-                if (teacherEl) {
-                    const tClone = teacherEl.cloneNode(true);
-                    tClone.querySelectorAll('.eval, .material-icons').forEach(el => el.remove());
-                    teacher = tClone.textContent.replace(/оценить|занятие/gi, '').replace(/\s+/g, ' ').trim();
-                }
-
-                currPairs.push({
-                    key: `${dayDate || dayName}|${startTime}|${subject}`,
-                    dayName,
-                    startTime,
-                    subject,
-                    aud,
-                    teacher
-                });
-            });
-        });
-
-        try {
-            const snapKey = 'etis_timetable_snapshot_v1';
-            const allSnaps = JSON.parse(localStorage.getItem(snapKey) || '{}');
-            const prevPairs = allSnaps[weekNum];
-
-            if (Array.isArray(prevPairs)) {
-                const prevMap = new Map(prevPairs.map(p => [p.key, p]));
-                const currMap = new Map(currPairs.map(p => [p.key, p]));
-                const changes = [];
-
-                for (const [key, curr] of currMap.entries()) {
-                    const prev = prevMap.get(key);
-                    if (!prev) {
-                        changes.push({ kind: 'added', ...curr });
-                    } else if (prev.aud !== curr.aud || prev.teacher !== curr.teacher) {
-                        const details = prev.aud !== curr.aud
-                            ? `Аудитория: ${prev.aud || '—'} ➔ ${curr.aud || '—'}`
-                            : `Преподаватель: ${prev.teacher || '—'} ➔ ${curr.teacher || '—'}`;
-                        changes.push({ kind: 'updated', details, ...curr });
-                    }
-                }
-                for (const [key, prev] of prevMap.entries()) {
-                    if (!currMap.has(key)) {
-                        changes.push({ kind: 'removed', ...prev });
-                    }
-                }
-
-                if (changes.length > 0 && generalConfig.timetableNotifications !== false) {
-                    const targetUrl = `stu.timetable?p_week=${weekNum}`;
-                    if (changes.length === 1) {
-                        const c = changes[0];
-                        if (c.kind === 'added') {
-                            showPush('Расписание изменилось', escapeHTML(c.subject), escapeHTML(`Добавлена пара: ${c.dayName}${c.startTime ? ', ' + c.startTime : ''}`), 'info', 'event_available', null, targetUrl, true);
-                        } else if (c.kind === 'removed') {
-                            showPush('Расписание изменилось', escapeHTML(c.subject), escapeHTML(`Отменена пара: ${c.dayName}${c.startTime ? ', ' + c.startTime : ''}`), 'warning', 'event_busy', null, targetUrl, true);
-                        } else {
-                            showPush('Расписание изменилось', escapeHTML(c.subject), escapeHTML(`${c.dayName}: ${c.details}`), 'info', 'update', null, targetUrl, true);
+                    for (const [key, curr] of currMap.entries()) {
+                        const prev = prevMap.get(key);
+                        if (!prev) {
+                            changes.push({ kind: 'added', ...curr });
+                        } else if (prev.aud !== curr.aud || prev.teacher !== curr.teacher) {
+                            const details = prev.aud !== curr.aud
+                                ? `Аудитория: ${prev.aud || '—'} ➔ ${curr.aud || '—'}`
+                                : `Преподаватель: ${prev.teacher || '—'} ➔ ${curr.teacher || '—'}`;
+                            changes.push({ kind: 'updated', details, ...curr });
                         }
-                    } else {
-                        const subjList = [...new Set(changes.map(c => c.subject))];
-                        const preview = subjList.slice(0, 3).join(', ') + (subjList.length > 3 ? ` и ещё ${subjList.length - 3}` : '');
-                        showPush(`Расписание изменилось (${changes.length})`, `Неделя ${weekNum}`, escapeHTML(`Обновлены занятия: ${preview}`), 'info', 'calendar_month', null, targetUrl, true);
+                    }
+                    for (const [key, prev] of prevMap.entries()) {
+                        if (!currMap.has(key)) changes.push({ kind: 'removed', ...prev });
+                    }
+
+                    if (changes.length > 0 && generalConfig.notificationsEnabled !== false && generalConfig.notificationsConfig?.timetable !== false) {
+                        const targetUrl = `stu.timetable?p_week=${weekNum}`;
+                        if (changes.length === 1) {
+                            const c = changes[0];
+                            if (c.kind === 'added') {
+                                showPush('Расписание изменилось', escapeHTML(c.subject), escapeHTML(`Добавлена пара: ${c.dayName}${c.startTime ? ', ' + c.startTime : ''}`), 'info', 'event_available', null, targetUrl, true);
+                            } else if (c.kind === 'removed') {
+                                showPush('Расписание изменилось', escapeHTML(c.subject), escapeHTML(`Отменена пара: ${c.dayName}${c.startTime ? ', ' + c.startTime : ''}`), 'warning', 'event_busy', null, targetUrl, true);
+                            } else {
+                                showPush('Расписание изменилось', escapeHTML(c.subject), escapeHTML(`${c.dayName}: ${c.details}`), 'info', 'update', null, targetUrl, true);
+                            }
+                        } else {
+                            const subjList = [...new Set(changes.map(c => c.subject))];
+                            const preview = subjList.slice(0, 3).join(', ') + (subjList.length > 3 ? ` и ещё ${subjList.length - 3}` : '');
+                            showPush(`Расписание изменилось (${changes.length})`, `Неделя ${weekNum}`, escapeHTML(`Обновлены занятия: ${preview}`), 'info', 'calendar_month', null, targetUrl, true);
+                        }
                     }
                 }
-            }
 
-            allSnaps[weekNum] = currPairs;
-            localStorage.setItem(snapKey, JSON.stringify(allSnaps));
-        } catch (e) {}
+                allSnaps[weekNum] = currPairs;
+                localStorage.setItem(snapKey, JSON.stringify(allSnaps));
+            } catch (e) {}
+        }
     }
     cacheCurrentWeekSchedule();
 

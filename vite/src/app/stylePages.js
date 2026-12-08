@@ -4,6 +4,7 @@ import { renderOfflineDemoPage } from '../demo/offline-page.js';
 import { exposeCustomPairModal } from '../features/custom-pair-modal.js';
 import { initEventLinks } from '../features/event-links.js';
 import { initKeyboardShortcuts } from '../features/keyboard-shortcuts.js';
+import { ensureEvolvedReleaseNotification } from '../features/notifications.js';
 import { exposePush, setupPushContainer } from '../features/push.js';
 import { initSmartScroll } from '../features/smart-scroll.js';
 import { openProfileModal } from '../modals/profile.js';
@@ -73,6 +74,30 @@ export function stylePages() {
     if (!isDemoActive && !pageMode && (window.location.pathname.includes('stu.signs') || page === 'stu.signs')) {
         pageMode = 'session';
                 pageCtx.pageMode = pageMode;
+    }
+
+    // Объединяет лишние блоки div.span9 (например, глобальные объявления деканата) с основным контейнером контента
+    const allSpan9 = Array.from(document.querySelectorAll('div.span9'));
+    if (allSpan9.length > 1) {
+        const mainSpan9 = allSpan9.reduce((best, cur) =>
+            cur.querySelectorAll('table, .timetable, .submenu, form, ul, h2, h3').length >=
+            best.querySelectorAll('table, .timetable, .submenu, form, ul, h2, h3').length ? cur : best
+        , allSpan9[allSpan9.length - 1]);
+
+        allSpan9.forEach(s => {
+            if (s === mainSpan9) return;
+            const isBefore = !!(s.compareDocumentPosition(mainSpan9) & Node.DOCUMENT_POSITION_FOLLOWING);
+            const frag = document.createDocumentFragment();
+            while (s.firstChild) {
+                frag.appendChild(s.firstChild);
+            }
+            if (isBefore) {
+                mainSpan9.prepend(frag);
+            } else {
+                mainSpan9.appendChild(frag);
+            }
+            s.remove();
+        });
     }
 
     // Сохраняем HTML-кэш страниц для оффлайн-режима, пока пользователь онлайн
@@ -156,6 +181,7 @@ if (isPeoTT && !span9) {
     } else {
         initSubmenus();
         initSidebar();
+        ensureEvolvedReleaseNotification();
 
         const span9 = document.querySelector('div.span9');
     pageCtx.span9 = span9;
@@ -166,7 +192,43 @@ if (isPeoTT && !span9) {
             span9.prepend(warning);
         }
 
-        let el, btn, img;
+        // Оборачивает глобальные красные объявления ЕТИСа в аккуратную карточку, чтобы они не ломали вёрстку вкладок
+        if (span9) {
+            const topNotices = Array.from(span9.children).filter(el => {
+                if (el.tagName === 'FONT' && (el.getAttribute('color')?.toLowerCase() === 'red' || (el.getAttribute('style') || '').toLowerCase().includes('red'))) {
+                    return el.textContent.trim().length > 0;
+                }
+                if (el.tagName === 'B' && el.querySelector('font[color="red"], font[style*="red"]')) {
+                    return el.textContent.trim().length > 0;
+                }
+                return false;
+            });
+
+            topNotices.forEach(noticeEl => {
+                let next = noticeEl.nextSibling;
+                while (next && (next.tagName === 'BR' || (next.nodeType === Node.TEXT_NODE && !next.textContent.trim()))) {
+                    const toRemove = next;
+                    next = next.nextSibling;
+                    toRemove.remove();
+                }
+
+                const banner = document.createElement('div');
+                banner.className = 'etis-official-notice';
+                banner.style.cssText = 'display: flex; align-items: center; gap: 12px; background: rgba(255, 59, 48, 0.1); border: 1px solid rgba(255, 59, 48, 0.25); color: var(--color-red); padding: 1.2rem 1.6rem; border-radius: var(--radius-medium); margin-bottom: 1.6rem; font-size: 1.35rem; font-weight: 700; line-height: 1.4; box-sizing: border-box;';
+
+                const icon = document.createElement('span');
+                icon.className = 'material-icons';
+                icon.style.cssText = 'font-size: 2rem; color: var(--color-red); flex-shrink: 0;';
+                icon.textContent = 'campaign';
+
+                const textSpan = document.createElement('span');
+                textSpan.textContent = noticeEl.textContent.trim();
+
+                banner.appendChild(icon);
+                banner.appendChild(textSpan);
+                noticeEl.replaceWith(banner);
+            });
+        }
 
         renderPeoTTPage();
 
